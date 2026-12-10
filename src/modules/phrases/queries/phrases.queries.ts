@@ -1,0 +1,298 @@
+import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { cache } from 'react';
+
+import { db } from '@/db';
+import { comments, phraseCountryContributions, phrases, user, votes } from '@/db/schema';
+import { getSession } from '@/lib/auth';
+import { getReadOnlyVoterIdentity } from '@/lib/voter';
+import { normalizePhraseText } from '@/modules/create-phrase/application/create-phrase.schema';
+import type { VoteType } from '@/modules/phrases/actions/votes.actions';
+
+export const PHRASES_PAGE_SIZE = 12;
+
+export type PhraseSortOption = 'recientes' | 'populares' | 'comentadas';
+
+export interface PhraseListFilters {
+    query?: string;
+    country?: string;
+    familyTag?: string;
+    sort?: PhraseSortOption;
+    limit?: number;
+    offset?: number;
+}
+
+export interface PhraseCardItem {
+    id: string;
+    slug: string;
+    text: string;
+    meaning: string;
+    example: string | null;
+    countries: string[];
+    familyTags: string[];
+    saidAtHomeCount: number;
+    neverHeardCount: number;
+    commentsCount: number;
+    createdAt: Date;
+    userVote: VoteType | null;
+}
+
+export interface PhraseDetail extends PhraseCardItem {
+    authorId: string | null;
+    authorName: string | null;
+    userContributedCountry: string | null;
+}
+
+export interface PhraseCommentItem {
+    id: string;
+    content: string;
+    createdAt: Date;
+    authorId: string;
+    authorName: string;
+    isAuthor: boolean;
+}
+
+export interface PhraseDetailResult {
+    phrase: PhraseDetail;
+    comments: PhraseCommentItem[];
+}
+
+async function getUserVotesMap(phraseIds: string[]): Promise<Map<string, VoteType>> {
+    const result = new Map<string, VoteType>();
+    if (phraseIds.length === 0) {
+        return result;
+    }
+
+    const voter = await getReadOnlyVoterIdentity();
+    if (!voter) {
+        return result;
+    }
+
+    const voterCondition =
+        voter.kind === 'user'
+            ? eq(votes.userId, voter.userId)
+            : eq(votes.voterHash, voter.voterHash);
+
+    const rows = await db
+        .select({
+            phraseId: votes.phraseId,
+            type: votes.type,
+        })
+        .from(votes)
+        .where(and(inArray(votes.phraseId, phraseIds), voterCondition));
+
+    for (const row of rows) {
+        result.set(row.phraseId, row.type);
+    }
+
+    return result;
+}
+
+export async function listPublishedPhrases(
+    filters: PhraseListFilters = {},
+): Promise<PhraseCardItem[]> {
+    const {
+        query,
+        country,
+        familyTag,
+        sort = 'recientes',
+        limit = PHRASES_PAGE_SIZE,
+        offset = 0,
+    } = filters;
+
+    const conditions: SQL[] = [eq(phrases.status, 'published')];
+
+    const trimmedQuery = query?.trim();
+    if (trimmedQuery) {
+        const normalized = normalizePhraseText(trimmedQuery);
+        const searchConditions: SQL[] = [
+            ilike(phrases.text, `%${trimmedQuery}%`),
+            ilike(phrases.meaning, `%${trimmedQuery}%`),
+        ];
+        if (normalized) {
+            searchConditions.push(ilike(phrases.normalizedText, `%${normalized}%`));
+        }
+        const combined = or(...searchConditions);
+        if (combined) {
+            conditions.push(combined);
+        }
+    }
+
+    if (country) {
+        conditions.push(sql`${country} = ANY(${phrases.countries})`);
+    }
+
+    if (familyTag) {
+        conditions.push(sql`${familyTag} = ANY(${phrases.familyTags})`);
+    }
+
+    const orderByClauses =
+        sort === 'populares'
+            ? [desc(phrases.saidAtHomeCount), desc(phrases.createdAt)]
+            : sort === 'comentadas'
+              ? [desc(phrases.commentsCount), desc(phrases.createdAt)]
+              : [desc(phrases.createdAt)];
+
+    const rows = await db
+        .select({
+            id: phrases.id,
+            slug: phrases.slug,
+            text: phrases.text,
+            meaning: phrases.meaning,
+            example: phrases.example,
+            countries: phrases.countries,
+            familyTags: phrases.familyTags,
+            saidAtHomeCount: phrases.saidAtHomeCount,
+            neverHeardCount: phrases.neverHeardCount,
+            commentsCount: phrases.commentsCount,
+            createdAt: phrases.createdAt,
+        })
+        .from(phrases)
+        .where(and(...conditions))
+        .orderBy(...orderByClauses)
+        .limit(limit)
+        .offset(offset);
+
+    const votesMap = await getUserVotesMap(rows.map((row) => row.id));
+
+    return rows.map((row) => ({
+        ...row,
+        userVote: votesMap.get(row.id) ?? null,
+    }));
+}
+
+export const getPhraseDetailBySlug = cache(
+    async (slug: string): Promise<PhraseDetailResult | null> => {
+    const [phrase] = await db
+        .select({
+            id: phrases.id,
+            slug: phrases.slug,
+            text: phrases.text,
+            meaning: phrases.meaning,
+            example: phrases.example,
+            countries: phrases.countries,
+            familyTags: phrases.familyTags,
+            saidAtHomeCount: phrases.saidAtHomeCount,
+            neverHeardCount: phrases.neverHeardCount,
+            commentsCount: phrases.commentsCount,
+            createdAt: phrases.createdAt,
+            authorId: phrases.authorId,
+            authorName: user.name,
+        })
+        .from(phrases)
+        .leftJoin(user, eq(phrases.authorId, user.id))
+        .where(and(eq(phrases.slug, slug), eq(phrases.status, 'published')))
+        .limit(1);
+
+    if (!phrase) {
+        return null;
+    }
+
+    const authorOrder = phrase.authorId
+        ? sql<number>`CASE WHEN ${comments.authorId} = ${phrase.authorId} THEN 0 ELSE 1 END`
+        : sql<number>`1`;
+
+    const [rawComments, votesMap, session] = await Promise.all([
+        db
+            .select({
+                id: comments.id,
+                content: comments.content,
+                createdAt: comments.createdAt,
+                authorId: comments.authorId,
+                authorName: user.name,
+            })
+            .from(comments)
+            .innerJoin(user, eq(comments.authorId, user.id))
+            .where(eq(comments.phraseId, phrase.id))
+            .orderBy(authorOrder, desc(comments.createdAt)),
+        getUserVotesMap([phrase.id]),
+        getSession(),
+    ]);
+
+    let userContributedCountry: string | null = null;
+    if (session?.user?.id) {
+        const [contribution] = await db
+            .select({ country: phraseCountryContributions.country })
+            .from(phraseCountryContributions)
+            .where(
+                and(
+                    eq(phraseCountryContributions.phraseId, phrase.id),
+                    eq(phraseCountryContributions.userId, session.user.id),
+                ),
+            )
+            .limit(1);
+
+        userContributedCountry = contribution?.country ?? null;
+    }
+
+    const phraseComments: PhraseCommentItem[] = rawComments.map((comment) => ({
+        ...comment,
+        isAuthor: Boolean(phrase.authorId && comment.authorId === phrase.authorId),
+    }));
+
+    return {
+        phrase: {
+            ...phrase,
+            userVote: votesMap.get(phrase.id) ?? null,
+            userContributedCountry,
+        },
+        comments: phraseComments,
+    };
+});
+
+export interface PhraseOgSummary {
+    text: string;
+    meaning: string;
+    countries: string[];
+}
+
+export async function getPublishedPhraseForOg(slug: string): Promise<PhraseOgSummary | null> {
+    const [row] = await db
+        .select({
+            text: phrases.text,
+            meaning: phrases.meaning,
+            countries: phrases.countries,
+        })
+        .from(phrases)
+        .where(and(eq(phrases.slug, slug), eq(phrases.status, 'published')))
+        .limit(1);
+
+    return row ?? null;
+}
+
+export interface PhraseSitemapEntry {
+    slug: string;
+    createdAt: Date;
+}
+
+export async function listPublishedPhraseSlugsForSitemap(): Promise<PhraseSitemapEntry[]> {
+    return db
+        .select({
+            slug: phrases.slug,
+            createdAt: phrases.createdAt,
+        })
+        .from(phrases)
+        .where(eq(phrases.status, 'published'))
+        .orderBy(desc(phrases.createdAt));
+}
+
+export interface PhraseLinkSummary {
+    slug: string;
+    text: string;
+    meaning: string;
+}
+
+/**
+ * Lectura pública sin sesión ni votos (no usa cookies), apta para rutas estáticas como /llms.txt.
+ */
+export async function listTopPublishedPhraseLinks(limit = 20): Promise<PhraseLinkSummary[]> {
+    return db
+        .select({
+            slug: phrases.slug,
+            text: phrases.text,
+            meaning: phrases.meaning,
+        })
+        .from(phrases)
+        .where(eq(phrases.status, 'published'))
+        .orderBy(desc(phrases.saidAtHomeCount), desc(phrases.createdAt))
+        .limit(limit);
+}

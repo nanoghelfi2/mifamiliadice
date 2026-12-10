@@ -1,0 +1,88 @@
+import Link from 'next/link';
+
+import { Twemoji } from '@/components/twemoji';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { DeletePhraseButton } from '@/modules/admin/components/delete-phrase-button';
+import { PhraseCardActions } from '@/modules/phrases/components/phrase-card-actions';
+import { PhraseCountriesList } from '@/modules/phrases/components/phrase-countries-list';
+import { formatRelativeDate } from '@/modules/phrases/domain/phrase-formatters';
+import { getCountryMeta, getFamilyTagMeta } from '@/modules/phrases/domain/phrase-metadata';
+import type { PhraseCardItem } from '@/modules/phrases/queries/phrases.queries';
+
+interface PhraseCardProps {
+    phrase: PhraseCardItem;
+    isAdmin?: boolean;
+}
+
+export function PhraseCard({ phrase, isAdmin = false }: PhraseCardProps) {
+    const phraseHref = `/frase/${phrase.slug}`;
+    const countries = phrase.countries.map(getCountryMeta);
+    const relativeDate = formatRelativeDate(phrase.createdAt);
+
+    return (
+        <Card className="group relative flex flex-col gap-3 p-4 transition-colors duration-150 hover:border-foreground/20 sm:p-5">
+            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                <PhraseCountriesList countries={countries} phraseText={phrase.text} />
+
+                <time
+                    dateTime={phrase.createdAt.toISOString()}
+                    className="shrink-0 whitespace-nowrap"
+                >
+                    {relativeDate}
+                </time>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+                <h2 className="font-display text-lg leading-snug font-bold tracking-tight text-foreground sm:text-xl">
+                    <Link
+                        href={phraseHref}
+                        className="after:absolute after:inset-0 focus-visible:outline-none"
+                    >
+                        &ldquo;{phrase.text}&rdquo;
+                    </Link>
+                </h2>
+
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                    <span className="font-medium text-foreground/80">Significado:</span>{' '}
+                    {phrase.meaning}
+                </p>
+
+                {phrase.example && (
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                        <span className="font-medium text-foreground/80">Ejemplo:</span>{' '}
+                        <span className="italic">&ldquo;{phrase.example}&rdquo;</span>
+                    </p>
+                )}
+
+                {phrase.familyTags.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                        <span>Lo dice:</span>
+                        {phrase.familyTags.map((tag) => {
+                            const meta = getFamilyTagMeta(tag);
+                            return (
+                                <Badge key={tag} variant="outline" className="font-normal">
+                                    <Twemoji emoji={meta.emoji} />
+                                    <span>{meta.label}</span>
+                                </Badge>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <PhraseCardActions
+                    phraseId={phrase.id}
+                    slug={phrase.slug}
+                    text={phrase.text}
+                    saidAtHomeCount={phrase.saidAtHomeCount}
+                    neverHeardCount={phrase.neverHeardCount}
+                    commentsCount={phrase.commentsCount}
+                    initialUserVote={phrase.userVote}
+                />
+                {isAdmin && <DeletePhraseButton phraseId={phrase.id} phraseText={phrase.text} />}
+            </div>
+        </Card>
+    );
+}

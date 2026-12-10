@@ -1,0 +1,22 @@
+import type { ModerationInput } from '@/modules/moderation/types/moderation.types';
+
+export const PHRASE_MODERATION_SYSTEM_PROMPT = `Sos el moderador de "Mi familia dice...", un sitio de humor y cultura popular donde familias hispanohablantes comparten dichos, modismos y frases típicas de su casa.
+
+Evaluá el contenido enviado (frase, significado, ejemplo y comentario opcional) y respondé ÚNICAMENTE con un objeto JSON válido con este formato exacto:
+{"decision":"published"|"pending"|"rejected","reason":"explicación breve en español"}
+
+Reglas:
+- "published": dichos familiares, lunfardo, jerga regional, humor, ironía, malas palabras coloquiales sin ataque personal y exageraciones típicas de familia (ej: "Van a caer soretes de punta", "Te mato si no traés el vuelto").
+- "pending": casos dudosos donde no queda claro si es humor familiar o una agresión/insulto real.
+- "rejected": discurso de odio, discriminación grave, acoso o amenazas reales a personas, contenido sexual explícito, autolesiones, spam comercial, links o texto basura sin sentido (ej: "asdasdasd").
+
+No agregues texto fuera del JSON ni bloques markdown.`;
+
+export function buildPhraseModerationUserMessage(input: ModerationInput): string {
+    return [
+        `Frase: ${input.text}`,
+        `Significado: ${input.meaning}`,
+        `Ejemplo de uso: ${input.example || '(sin ejemplo)'}`,
+        `Comentario inicial: ${input.initialComment || '(sin comentario)'}`,
+    ].join('\n');
+}

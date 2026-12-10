@@ -1,0 +1,30 @@
+# MVP
+
+Estado actual de la primera versión. Actualizar este archivo al cerrar cada bloque de trabajo.
+
+## Alcance del MVP (propuesta, por confirmar)
+
+- Página principal con listado y búsqueda de frases.
+- Inicio de sesión con Google o con código enviado por email (sin registro separado).
+- Aportar una frase (requiere login): frase, significado, ejemplo opcional, país obligatorio, quién lo decía opcional y comentario inicial opcional (ver [negocio.md](negocio.md)).
+- Votar una frase (sin login).
+- Comentar una frase (requiere login).
+- Sumar ubicaciones a una frase existente (requiere login).
+- SEO técnico y Open Graph dinámico por frase (metadatos, tarjetas OG con `next/og`, canonicals, JSON-LD, `robots.txt` y `sitemap.xml`).
+- Panel de administración (`/admin`, solo para `role = 'admin'`) con moderación de frases `pending`, gestión de reportes de usuarios, métricas de Neon y Vercel Analytics.
+- Visibilidad en asistentes de IA: `/llms.txt`, JSON-LD `Organization` e IndexNow para frases publicadas o aprobadas.
+
+## Decisiones confirmadas
+
+Ver [decisiones.md](decisiones.md).
+
+## Pendientes
+
+- Modelo de países y provincias: catálogo cerrado o texto libre.
+- Reportes de frases y comentarios por parte de usuarios (la moderación automática ya está implementada, ver [moderation.md](moderation.md)).
+- Arquitectura — listado concreto de módulos (por feature y/o por screen) una vez definidas las pantallas.
+- Confirmar las convenciones marcadas como propuesta en [convenciones.md](convenciones.md).
+
+## Próximo paso
+
+Definir si se suman provincias o reportes de usuarios en una siguiente iteración y hacer pruebas de extremo a extremo del flujo completo del MVP.
