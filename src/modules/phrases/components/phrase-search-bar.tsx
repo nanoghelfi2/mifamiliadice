@@ -1,8 +1,8 @@
 'use client';
 
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Loader2, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 
 import { Twemoji } from '@/components/twemoji';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,7 @@ export function PhraseSearchBar() {
     const currentFamilyTag = searchParams.get('familiar') ?? '';
     const currentSort = searchParams.get('orden') ?? DEFAULT_SORT;
 
+    const [isPending, startTransition] = useTransition();
     const [queryInput, setQueryInput] = useState(currentQuery);
     const [showFilters, setShowFilters] = useState(
         Boolean(currentCountry || currentFamilyTag || currentSort !== DEFAULT_SORT),
@@ -63,7 +64,9 @@ export function PhraseSearchBar() {
         }
 
         const qs = next.toString();
-        router.replace(qs ? `/?${qs}` : '/', { scroll: false });
+        startTransition(() => {
+            router.replace(qs ? `/?${qs}` : '/', { scroll: false });
+        });
     }
 
     useEffect(() => {
@@ -93,7 +96,9 @@ export function PhraseSearchBar() {
 
     function handleClearAll() {
         setQueryInput('');
-        router.replace('/', { scroll: false });
+        startTransition(() => {
+            router.replace('/', { scroll: false });
+        });
     }
 
     return (
@@ -103,7 +108,7 @@ export function PhraseSearchBar() {
                     type="search"
                     value={queryInput}
                     onChange={(event) => setQueryInput(event.target.value)}
-                    leftIcon={<Search />}
+                    leftIcon={isPending ? <Loader2 className="animate-spin" /> : <Search />}
                     placeholder="Buscar frase o dicho... (ej: 'calavera no chilla', 'apapachar')"
                     aria-label="Buscar frase o dicho"
                     className="bg-card shadow-xs focus-visible:bg-white dark:bg-black dark:focus-visible:bg-black py-6!"
@@ -192,6 +197,17 @@ export function PhraseSearchBar() {
                     );
                 })}
             </div>
+
+            {isPending && (
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center justify-center gap-2 text-xs text-muted-foreground"
+                >
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    <span>Actualizando frases...</span>
+                </div>
+            )}
 
             {activeFiltersCount > 0 && (
                 <div

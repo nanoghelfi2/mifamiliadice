@@ -1,7 +1,8 @@
 'use client';
 
+import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -25,6 +26,8 @@ export function CommentForm({ phraseId, slug, isAuthenticated }: CommentFormProp
     const [nickname, setNickname] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isRefreshing, startRefreshTransition] = useTransition();
+    const isBusy = isSubmitting || isRefreshing;
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -51,7 +54,9 @@ export function CommentForm({ phraseId, slug, isAuthenticated }: CommentFormProp
             }
 
             setContent('');
-            router.refresh();
+            startRefreshTransition(() => {
+                router.refresh();
+            });
         } catch {
             setError('Ocurrió un error al publicar tu comentario. Intentá nuevamente.');
         } finally {
@@ -78,7 +83,7 @@ export function CommentForm({ phraseId, slug, isAuthenticated }: CommentFormProp
                                 onChange={(event) => setNickname(event.target.value)}
                                 maxLength={NICKNAME_MAX_LENGTH}
                                 placeholder="Apodo (opcional)"
-                                disabled={isSubmitting}
+                                disabled={isBusy}
                             />
                         </div>
 
@@ -96,7 +101,7 @@ export function CommentForm({ phraseId, slug, isAuthenticated }: CommentFormProp
                     maxLength={COMMENT_MAX_LENGTH}
                     rows={3}
                     placeholder="Contanos cómo lo dicen en tu casa o qué recuerdo te trae."
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                 />
 
                 {error && (
@@ -110,8 +115,9 @@ export function CommentForm({ phraseId, slug, isAuthenticated }: CommentFormProp
                         {content.length}/{COMMENT_MAX_LENGTH}
                     </span>
 
-                    <Button type="submit" size="sm" disabled={isSubmitting}>
-                        {isSubmitting ? 'Publicando...' : 'Comentar'}
+                    <Button type="submit" size="sm" disabled={isBusy}>
+                        {isBusy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
+                        <span>{isBusy ? 'Publicando...' : 'Comentar'}</span>
                     </Button>
                 </div>
             </form>
