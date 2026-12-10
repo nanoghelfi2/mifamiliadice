@@ -28,7 +28,7 @@ export function CommentList({
             <div className="flex items-center gap-2">
                 <MessageSquare className="size-4 text-muted-foreground" aria-hidden="true" />
                 <h2 className="font-display text-base font-bold text-foreground">
-                    Comentarios ({comments.length})
+                    {comments.length === 1 ? 'Comentario' : 'Comentarios'} ({comments.length})
                 </h2>
             </div>
 
@@ -54,7 +54,7 @@ export function CommentList({
                             <div className="flex items-center justify-between gap-2 text-xs">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-semibold text-foreground">
-                                        {comment.authorName}
+                                        {comment.authorName ?? 'Anónimo'}
                                     </span>
                                     {comment.isAuthor && <Badge variant="highlight">Autor</Badge>}
                                 </div>

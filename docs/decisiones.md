@@ -102,3 +102,19 @@ Formato: fecha, decisión y motivo. Para cambiar una decisión, agregar una nuev
 
 - **Decisión**: permitir votar (`said_at_home` / `never_heard`) sin login, identificando al votante por `userId` si tiene sesión activa o por el hash SHA-256 de una cookie `httpOnly` (`mfd_voter_id`, `SameSite=Lax`, 1 año) si es anónimo. Se permite 1 voto por frase por navegador/usuario (garantizado por índices únicos en `votes`), con soporte para deshacer (toggle) o cambiar de opción.
 - **Motivo**: evitar fricción para votar y no bloquear a múltiples usuarios detrás de una misma red Wi-Fi (a diferencia de limitar 1 voto por IP), aprovechando los índices únicos ya existentes en PostgreSQL. Si en el futuro apareciera abuso automatizado, se puede agregar rate limit por IP o Turnstile.
+
+## 2026-12-10: Publicación anónima de frases
+
+- **Decisión**: permitir publicar frases (incluyendo el comentario inicial opcional) sin iniciar sesión, guardando `authorId = null` y mostrando `Anónimo` en las cards y comentarios. Reemplaza parcialmente `2026-12-08: Permisos por acción y métodos de login` respecto a la creación de frases; comentar en frases existentes y sumar ubicaciones siguen requiriendo login. Cuando el visitante no está logueado, `/nueva-frase` muestra un aviso de anonimato (aclarando que sus comentarios en la frase no quedarán resaltados ni fijados arriba) y debajo la opción de iniciar sesión.
+- **Motivo**: reducir la fricción para aportar frases nuevas y hacer crecer el catálogo, manteniendo el incentivo de iniciar sesión para tener autoría y comentarios destacados.
+
+## 2026-12-10: Moderación estricta y cola separada en `/admin` para frases anónimas
+
+- **Decisión**: aplicar un prompt de moderación más estricto únicamente a las frases creadas de forma anónima (`isAnonymous = true`), enviando a `pending` cualquier insulto a personas (incluso en broma) y malas palabras fuertes. En `/admin`, separar las frases pendientes en dos apartados independientes: **Frases anónimas pendientes de revisión** y **Frases de usuarios pendientes de revisión**.
+- **Motivo**: compensar el mayor riesgo de abuso en publicaciones sin cuenta sin restringir el tono coloquial de los usuarios registrados, y permitir priorizar la revisión manual en `/admin`.
+
+## 2026-12-10: Comentarios anónimos con apodo opcional
+
+- **Decisión**: permitir comentar frases sin iniciar sesión. En `comments` se agrega la columna nullable `author_nickname` para guardar el apodo opcional de visitantes sin sesión (si queda vacío se muestra `Anónimo`). Reemplaza parcialmente `2026-12-08: Permisos por acción y métodos de login` respecto a comentarios; sumar ubicaciones sigue requiriendo login.
+- **Motivo**: eliminar la fricción para participar con anécdotas en las frases, ofreciendo igualmente el botón de Google (`o Iniciá sesión`) junto al campo de apodo.
+

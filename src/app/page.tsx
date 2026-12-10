@@ -13,6 +13,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
+    title: 'Frases y dichos de familia',
     alternates: {
         canonical: '/',
     },
@@ -28,10 +29,10 @@ interface HomePageProps {
 }
 
 function parseSort(value?: string): PhraseSortOption {
-    if (value === 'populares' || value === 'comentadas') {
+    if (value === 'recientes' || value === 'comentadas') {
         return value;
     }
-    return 'recientes';
+    return 'populares';
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
@@ -55,7 +56,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
     const hasMore = rows.length > PHRASES_PAGE_SIZE;
     const phrases = hasMore ? rows.slice(0, PHRASES_PAGE_SIZE) : rows;
-    const hasActiveFilters = Boolean(query || country || familyTag || sort !== 'recientes');
+    const hasActiveFilters = Boolean(query || country || familyTag || sort !== 'populares');
 
     const siteUrl = getSiteUrl();
     const jsonLd = {

@@ -12,7 +12,7 @@ export async function Header() {
     const isAdmin = await isCurrentUserAdmin();
 
     return (
-        <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur-sm">
+        <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur-sm pb-2">
             <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
                 <Link
                     href="/"
@@ -25,17 +25,21 @@ export async function Header() {
                 </Link>
 
                 <nav className="flex items-center gap-1.5" aria-label="Acciones principales">
-                    <Link
-                        href="/nueva-frase"
-                        className={cn(
-                            buttonVariants({ variant: 'default', size: 'sm' }),
-                            'border-0 bg-linear-to-r from-highlight to-orange-500 text-highlight-foreground shadow-md shadow-orange-500/25 hover:opacity-90 py-[17px]!',
-                        )}
-                    >
-                        <Plus className="size-4" />
-                        <span>Agregar frase</span>
-                    </Link>
-
+                    <div className="flex items-center gap-2">
+                        <p className="text-xs text-muted-foreground text-end">
+                            ¿Qué se dice solo en tu casa?
+                        </p>
+                        <Link
+                            href="/nueva-frase"
+                            className={cn(
+                                buttonVariants({ variant: 'default', size: 'sm' }),
+                                'border-0 bg-linear-to-r from-highlight to-orange-500 text-highlight-foreground shadow-md shadow-orange-500/25 hover:opacity-90 py-[17px]! w-fit',
+                            )}
+                        >
+                            <Plus className="size-4" />
+                            <span>Sumá una frase</span>
+                        </Link>
+                    </div>
                     {isAdmin && (
                         <Link
                             href="/admin"
@@ -46,9 +50,7 @@ export async function Header() {
                             <Shield className="size-4" />
                         </Link>
                     )}
-
                     <ThemeToggle />
-
                     <AuthMenu />
                 </nav>
             </div>

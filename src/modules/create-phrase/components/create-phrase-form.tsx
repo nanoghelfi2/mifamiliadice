@@ -20,7 +20,11 @@ import {
 import { useCreatePhraseForm } from '@/modules/create-phrase/application/use-create-phrase-form';
 import { DuplicatePhraseAlert } from '@/modules/create-phrase/components/duplicate-phrase-alert';
 
-export function CreatePhraseForm() {
+interface CreatePhraseFormProps {
+    isAuthenticated: boolean;
+}
+
+export function CreatePhraseForm({ isAuthenticated }: CreatePhraseFormProps) {
     const {
         values,
         errors,
@@ -221,10 +225,17 @@ export function CreatePhraseForm() {
                     onChange={(event) => updateField('initialComment', event.target.value)}
                     placeholder="Contá en qué situación la decían o alguna anécdota familiar..."
                 />
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Sparkles className="size-3.5 shrink-0 text-highlight" />
-                    <span>Tus comentarios en esta frase van a verse resaltados</span>
-                </p>
+                {isAuthenticated ? (
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Sparkles className="size-3.5 shrink-0 text-highlight" />
+                        <span>Tus comentarios en esta frase van a verse resaltados</span>
+                    </p>
+                ) : (
+                    <p className="text-xs text-muted-foreground">
+                        Como publicás sin sesión, este comentario aparecerá como Anónimo y sin
+                        resaltado de autor.
+                    </p>
+                )}
             </div>
 
             <div className="flex items-center justify-end gap-3 border-t border-border pt-4">

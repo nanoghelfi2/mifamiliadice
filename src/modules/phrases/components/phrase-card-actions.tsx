@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, MessageSquare, Share, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Check, MessageSquare, Share, ThumbsUp } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 
@@ -153,17 +153,13 @@ export function PhraseCardActions({
                 className={cn(
                     actionButtonClass,
                     userVote === 'never_heard' &&
-                        'border-destructive/40 bg-destructive/10 text-destructive hover:border-destructive/60 hover:bg-destructive/15 hover:text-destructive',
+                        'border-orange-500/40 bg-orange-500/10 text-orange-600 hover:border-orange-500/60 hover:bg-orange-500/15 hover:text-orange-600',
                 )}
                 aria-label={`Nunca lo escuché, ${neverHeardCount} votos`}
             >
-                <ThumbsDown
-                    className={cn(
-                        'size-3.5 shrink-0',
-                        userVote === 'never_heard' ? 'text-destructive' : 'text-amber-500/80',
-                    )}
-                    aria-hidden="true"
-                />
+                <span className="shrink-0 text-sm leading-none" aria-hidden="true">
+                    😮
+                </span>
                 <span>
                     Nunca lo escuché
                     <span className="mx-1 opacity-60">·</span>

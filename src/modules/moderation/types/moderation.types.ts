@@ -7,6 +7,7 @@ export interface ModerationInput {
     meaning: string;
     example?: string | null;
     initialComment?: string | null;
+    isAnonymous?: boolean;
 }
 
 export interface ModerationResult {

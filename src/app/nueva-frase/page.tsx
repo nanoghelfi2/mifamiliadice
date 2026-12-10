@@ -4,7 +4,7 @@ import { getSession } from '@/lib/auth';
 import { CreatePhraseScreen } from '@/modules/create-phrase/components/create-phrase-screen';
 
 export const metadata: Metadata = {
-    title: 'Agregar frase',
+    title: 'Suma frases o dichos de familia | Mi Familia Dice',
     description: 'Compartí una frase o palabra única que dicen en tu familia.',
     robots: {
         index: false,

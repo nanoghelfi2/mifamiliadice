@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import {
     buildPhraseModerationUserMessage,
-    PHRASE_MODERATION_SYSTEM_PROMPT,
+    getPhraseModerationSystemPrompt,
 } from '@/modules/moderation/prompts/phrase-moderation.prompt';
 import type {
     ModerationInput,
@@ -71,7 +71,7 @@ export async function requestChatDecision({
             temperature: 0,
             ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
             messages: [
-                { role: 'system', content: PHRASE_MODERATION_SYSTEM_PROMPT },
+                { role: 'system', content: getPhraseModerationSystemPrompt(input.isAnonymous) },
                 { role: 'user', content: buildPhraseModerationUserMessage(input) },
             ],
         }),

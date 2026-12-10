@@ -24,7 +24,7 @@ import {
     rejectPendingPhraseAction,
     resolveReportAndDeleteTargetAction,
 } from '@/modules/admin/actions/admin.actions';
-import type { AdminDashboardData } from '@/modules/admin/queries/admin.queries';
+import type { AdminDashboardData, AdminPendingPhrase } from '@/modules/admin/queries/admin.queries';
 
 interface AdminDashboardProps {
     data: AdminDashboardData;
@@ -58,6 +58,80 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
     };
 
     const { metrics, pendingPhrases, openReports, topPhrases } = data;
+    const anonymousPendingPhrases = pendingPhrases.filter((phrase) => phrase.authorId === null);
+    const userPendingPhrases = pendingPhrases.filter((phrase) => phrase.authorId !== null);
+
+    const renderPendingPhraseCard = (phrase: AdminPendingPhrase, isAnonymous: boolean) => {
+        const busy = isPending && activeId === phrase.id;
+        return (
+            <article
+                key={phrase.id}
+                className="space-y-3 rounded-xl border border-border bg-card p-4"
+            >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display text-base font-semibold text-foreground">
+                                “{phrase.text}”
+                            </h3>
+                            {isAnonymous && (
+                                <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-400">
+                                    Anónimo
+                                </span>
+                            )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">{phrase.meaning}</p>
+                        {phrase.example && (
+                            <p className="text-xs italic text-muted-foreground">
+                                Ejemplo: {phrase.example}
+                            </p>
+                        )}
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                        {formatDate(phrase.createdAt)}
+                    </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span>Autor: {phrase.authorName ?? 'Anónimo'}</span>
+                    {phrase.countries.length > 0 && (
+                        <span>Países: {phrase.countries.join(', ')}</span>
+                    )}
+                    {phrase.moderationReason && (
+                        <span className="font-mono text-amber-600 dark:text-amber-400">
+                            Motivo IA: {phrase.moderationReason}
+                        </span>
+                    )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button
+                        type="button"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() =>
+                            runAction(phrase.id, () => approvePendingPhraseAction(phrase.id))
+                        }
+                    >
+                        <Check className="size-3.5" />
+                        <span>Aprobar</span>
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                            runAction(phrase.id, () => rejectPendingPhraseAction(phrase.id))
+                        }
+                    >
+                        <X className="size-3.5" />
+                        <span>Rechazar</span>
+                    </Button>
+                </div>
+            </article>
+        );
+    };
 
     const metricCards = [
         { label: 'Publicadas', value: metrics.publishedPhrases, icon: Check },
@@ -125,86 +199,39 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
             <section className="space-y-3">
                 <div className="flex items-center justify-between">
                     <h2 className="font-display text-lg font-semibold text-foreground">
-                        Frases pendientes de revisión ({pendingPhrases.length})
+                        Frases anónimas pendientes de revisión ({anonymousPendingPhrases.length})
                     </h2>
                 </div>
 
-                {pendingPhrases.length === 0 ? (
+                {anonymousPendingPhrases.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                        No hay frases pendientes en este momento.
+                        No hay frases anónimas pendientes en este momento.
                     </div>
                 ) : (
                     <div className="space-y-3">
-                        {pendingPhrases.map((phrase) => {
-                            const busy = isPending && activeId === phrase.id;
-                            return (
-                                <article
-                                    key={phrase.id}
-                                    className="space-y-3 rounded-xl border border-border bg-card p-4"
-                                >
-                                    <div className="flex flex-wrap items-start justify-between gap-2">
-                                        <div className="space-y-1">
-                                            <h3 className="font-display text-base font-semibold text-foreground">
-                                                “{phrase.text}”
-                                            </h3>
-                                            <p className="text-sm text-muted-foreground">
-                                                {phrase.meaning}
-                                            </p>
-                                            {phrase.example && (
-                                                <p className="text-xs italic text-muted-foreground">
-                                                    Ejemplo: {phrase.example}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <span className="text-xs text-muted-foreground">
-                                            {formatDate(phrase.createdAt)}
-                                        </span>
-                                    </div>
+                        {anonymousPendingPhrases.map((phrase) =>
+                            renderPendingPhraseCard(phrase, true),
+                        )}
+                    </div>
+                )}
+            </section>
 
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                                        <span>Autor: {phrase.authorName ?? 'Anónimo'}</span>
-                                        {phrase.countries.length > 0 && (
-                                            <span>Países: {phrase.countries.join(', ')}</span>
-                                        )}
-                                        {phrase.moderationReason && (
-                                            <span className="font-mono text-amber-600 dark:text-amber-400">
-                                                Motivo IA: {phrase.moderationReason}
-                                            </span>
-                                        )}
-                                    </div>
+            <section className="space-y-3">
+                <div className="flex items-center justify-between">
+                    <h2 className="font-display text-lg font-semibold text-foreground">
+                        Frases de usuarios pendientes de revisión ({userPendingPhrases.length})
+                    </h2>
+                </div>
 
-                                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            disabled={busy}
-                                            onClick={() =>
-                                                runAction(phrase.id, () =>
-                                                    approvePendingPhraseAction(phrase.id),
-                                                )
-                                            }
-                                        >
-                                            <Check className="size-3.5" />
-                                            <span>Aprobar</span>
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={busy}
-                                            onClick={() =>
-                                                runAction(phrase.id, () =>
-                                                    rejectPendingPhraseAction(phrase.id),
-                                                )
-                                            }
-                                        >
-                                            <X className="size-3.5" />
-                                            <span>Rechazar</span>
-                                        </Button>
-                                    </div>
-                                </article>
-                            );
-                        })}
+                {userPendingPhrases.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                        No hay frases de usuarios pendientes en este momento.
+                    </div>
+                ) : (
+                    <div className="space-y-3">
+                        {userPendingPhrases.map((phrase) =>
+                            renderPendingPhraseCard(phrase, false),
+                        )}
                     </div>
                 )}
             </section>

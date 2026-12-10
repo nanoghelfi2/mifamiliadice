@@ -21,6 +21,7 @@ export interface AdminPendingPhrase {
     example: string | null;
     countries: string[];
     moderationReason: string | null;
+    authorId: string | null;
     authorName: string | null;
     createdAt: Date;
 }
@@ -85,6 +86,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
                 example: phrases.example,
                 countries: phrases.countries,
                 moderationReason: phrases.moderationReason,
+                authorId: phrases.authorId,
                 authorName: user.name,
                 createdAt: phrases.createdAt,
             })

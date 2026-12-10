@@ -15,9 +15,11 @@ import {
 } from '@/modules/create-phrase/application/create-phrase.schema';
 import { getCountryMeta, getFamilyTagMeta } from '@/modules/phrases/domain/phrase-metadata';
 
+const DEFAULT_SORT = 'populares';
+
 const SORT_OPTIONS = [
-    { value: 'recientes', label: 'Más recientes' },
     { value: 'populares', label: 'Más votadas' },
+    { value: 'recientes', label: 'Más recientes' },
     { value: 'comentadas', label: 'Más comentadas' },
 ] as const;
 
@@ -37,11 +39,11 @@ export function PhraseSearchBar() {
     const currentQuery = searchParams.get('q') ?? '';
     const currentCountry = searchParams.get('pais') ?? '';
     const currentFamilyTag = searchParams.get('familiar') ?? '';
-    const currentSort = searchParams.get('orden') ?? 'recientes';
+    const currentSort = searchParams.get('orden') ?? DEFAULT_SORT;
 
     const [queryInput, setQueryInput] = useState(currentQuery);
     const [showFilters, setShowFilters] = useState(
-        Boolean(currentCountry || currentFamilyTag || currentSort !== 'recientes'),
+        Boolean(currentCountry || currentFamilyTag || currentSort !== DEFAULT_SORT),
     );
     const isFirstRender = useRef(true);
 
@@ -53,7 +55,7 @@ export function PhraseSearchBar() {
         const next = new URLSearchParams(searchParams.toString());
 
         for (const [key, value] of Object.entries(updates)) {
-            if (!value || (key === 'orden' && value === 'recientes')) {
+            if (!value || (key === 'orden' && value === DEFAULT_SORT)) {
                 next.delete(key);
             } else {
                 next.set(key, value);
@@ -85,7 +87,7 @@ export function PhraseSearchBar() {
     const activeFiltersCount =
         (currentCountry ? 1 : 0) +
         (currentFamilyTag ? 1 : 0) +
-        (currentSort !== 'recientes' ? 1 : 0);
+        (currentSort !== DEFAULT_SORT ? 1 : 0);
 
     const hasAnyFilter = Boolean(currentQuery || activeFiltersCount > 0);
 
@@ -230,10 +232,10 @@ export function PhraseSearchBar() {
                             );
                         })()}
 
-                    {currentSort !== 'recientes' && (
+                    {currentSort !== DEFAULT_SORT && (
                         <button
                             type="button"
-                            onClick={() => updateParams({ orden: 'recientes' })}
+                            onClick={() => updateParams({ orden: DEFAULT_SORT })}
                             className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-highlight/40 bg-highlight/10 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-highlight/20"
                             aria-label="Quitar filtro de orden"
                         >

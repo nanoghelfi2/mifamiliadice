@@ -33,12 +33,12 @@ export interface PhraseCardItem {
     neverHeardCount: number;
     commentsCount: number;
     createdAt: Date;
+    authorName: string | null;
     userVote: VoteType | null;
 }
 
 export interface PhraseDetail extends PhraseCardItem {
     authorId: string | null;
-    authorName: string | null;
     userContributedCountry: string | null;
 }
 
@@ -46,8 +46,8 @@ export interface PhraseCommentItem {
     id: string;
     content: string;
     createdAt: Date;
-    authorId: string;
-    authorName: string;
+    authorId: string | null;
+    authorName: string | null;
     isAuthor: boolean;
 }
 
@@ -94,7 +94,7 @@ export async function listPublishedPhrases(
         query,
         country,
         familyTag,
-        sort = 'recientes',
+        sort = 'populares',
         limit = PHRASES_PAGE_SIZE,
         offset = 0,
     } = filters;
@@ -145,8 +145,10 @@ export async function listPublishedPhrases(
             neverHeardCount: phrases.neverHeardCount,
             commentsCount: phrases.commentsCount,
             createdAt: phrases.createdAt,
+            authorName: user.name,
         })
         .from(phrases)
+        .leftJoin(user, eq(phrases.authorId, user.id))
         .where(and(...conditions))
         .orderBy(...orderByClauses)
         .limit(limit)
@@ -199,9 +201,10 @@ export const getPhraseDetailBySlug = cache(
                 createdAt: comments.createdAt,
                 authorId: comments.authorId,
                 authorName: user.name,
+                authorNickname: comments.authorNickname,
             })
             .from(comments)
-            .innerJoin(user, eq(comments.authorId, user.id))
+            .leftJoin(user, eq(comments.authorId, user.id))
             .where(eq(comments.phraseId, phrase.id))
             .orderBy(authorOrder, desc(comments.createdAt)),
         getUserVotesMap([phrase.id]),
@@ -225,7 +228,11 @@ export const getPhraseDetailBySlug = cache(
     }
 
     const phraseComments: PhraseCommentItem[] = rawComments.map((comment) => ({
-        ...comment,
+        id: comment.id,
+        content: comment.content,
+        createdAt: comment.createdAt,
+        authorId: comment.authorId,
+        authorName: comment.authorName ?? comment.authorNickname ?? null,
         isAuthor: Boolean(phrase.authorId && comment.authorId === phrase.authorId),
     }));
 

@@ -25,12 +25,13 @@ export function PhraseCard({ phrase, isAdmin = false }: PhraseCardProps) {
             <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                 <PhraseCountriesList countries={countries} phraseText={phrase.text} />
 
-                <time
-                    dateTime={phrase.createdAt.toISOString()}
-                    className="shrink-0 whitespace-nowrap"
-                >
-                    {relativeDate}
-                </time>
+                <div className="flex min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap">
+                    <span className="max-w-[140px] truncate font-medium text-foreground/75 sm:max-w-[200px]">
+                        {phrase.authorName ?? 'Anónimo'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <time dateTime={phrase.createdAt.toISOString()}>{relativeDate}</time>
+                </div>
             </div>
 
             <div className="flex flex-col gap-1.5">

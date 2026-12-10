@@ -5,7 +5,7 @@ export function PhrasesHero() {
         <section className="flex flex-col items-center gap-1 pb-4 text-center">
             <div className="flex flex-col items-center gap-2">
                 <p className="text-sm text-muted-foreground pb-1">
-                    El buscador de dichos, modismos y refranes de familia.
+                    Descubrí frases, palabras y dichos de familia y qué significan.
                 </p>
                 <h1 className="font-display text-4xl leading-tight font-bold tracking-[-0.02em] text-foreground sm:text-5xl">
                     Mi familia dice...

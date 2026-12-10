@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PhraseDetailPageProps): Promi
     }
 
     const { phrase } = detail;
-    const title = `“${phrase.text}”`;
+    const title = `¿Qué significa «${phrase.text}»?`;
     const description = truncateText(phrase.meaning, 155);
     const canonicalPath = `/frase/${phrase.slug}`;
 

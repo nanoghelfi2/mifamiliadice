@@ -149,9 +149,8 @@ export const comments = pgTable(
         phraseId: uuid('phrase_id')
             .notNull()
             .references(() => phrases.id, { onDelete: 'cascade' }),
-        authorId: text('author_id')
-            .notNull()
-            .references(() => user.id, { onDelete: 'cascade' }),
+        authorId: text('author_id').references(() => user.id, { onDelete: 'set null' }),
+        authorNickname: text('author_nickname'),
         content: text('content').notNull(),
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at').notNull().defaultNow(),

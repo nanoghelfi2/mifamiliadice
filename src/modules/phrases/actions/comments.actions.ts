@@ -9,6 +9,7 @@ import { comments, phrases } from '@/db/schema';
 import { getSession } from '@/lib/auth';
 
 const COMMENT_MAX_LENGTH = 400;
+const NICKNAME_MAX_LENGTH = 40;
 
 const createCommentSchema = z.object({
     phraseId: z.string().uuid('Frase inválida.'),
@@ -18,6 +19,11 @@ const createCommentSchema = z.object({
         .trim()
         .min(3, 'El comentario es muy corto (mínimo 3 caracteres).')
         .max(COMMENT_MAX_LENGTH, `El comentario no puede superar los ${COMMENT_MAX_LENGTH} caracteres.`),
+    nickname: z
+        .string()
+        .trim()
+        .max(NICKNAME_MAX_LENGTH, `El apodo no puede superar los ${NICKNAME_MAX_LENGTH} caracteres.`)
+        .optional(),
 });
 
 export type CreateCommentActionResult =
@@ -25,23 +31,16 @@ export type CreateCommentActionResult =
     | {
           ok: false;
           error: string;
-          requiresAuth?: boolean;
       };
 
 export async function createCommentAction(input: {
     phraseId: string;
     slug: string;
     content: string;
+    nickname?: string;
 }): Promise<CreateCommentActionResult> {
     const session = await getSession();
-
-    if (!session?.user) {
-        return {
-            ok: false,
-            error: 'Tenés que iniciar sesión para comentar.',
-            requiresAuth: true,
-        };
-    }
+    const authorId = session?.user?.id ?? null;
 
     const parsed = createCommentSchema.safeParse(input);
 
@@ -53,7 +52,8 @@ export async function createCommentAction(input: {
         };
     }
 
-    const { phraseId, slug, content } = parsed.data;
+    const { phraseId, slug, content, nickname } = parsed.data;
+    const authorNickname = authorId ? null : nickname || null;
 
     try {
         const [existingPhrase] = await db
@@ -71,7 +71,8 @@ export async function createCommentAction(input: {
 
         await db.insert(comments).values({
             phraseId,
-            authorId: session.user.id,
+            authorId,
+            authorNickname,
             content,
         });
 

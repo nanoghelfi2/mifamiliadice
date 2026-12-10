@@ -68,13 +68,7 @@ export async function createPhraseAction(
     rawInput: CreatePhraseInput,
 ): Promise<CreatePhraseActionResult> {
     const session = await getSession();
-
-    if (!session?.user) {
-        return {
-            ok: false,
-            error: 'Tenés que iniciar sesión para publicar una frase.',
-        };
-    }
+    const authorId = session?.user?.id ?? null;
 
     const parsed = createPhraseSchema.safeParse(rawInput);
 
@@ -100,23 +94,25 @@ export async function createPhraseAction(
     const normalizedText = normalizePhraseText(text);
 
     try {
-        const [recentBurst, recentDaily] = await Promise.all([
-            countPhrasesSince(session.user.id, '5 minutes'),
-            countPhrasesSince(session.user.id, '24 hours'),
-        ]);
+        if (authorId) {
+            const [recentBurst, recentDaily] = await Promise.all([
+                countPhrasesSince(authorId, '5 minutes'),
+                countPhrasesSince(authorId, '24 hours'),
+            ]);
 
-        if (recentBurst >= PHRASE_BURST_LIMIT) {
-            return {
-                ok: false,
-                error: 'Publicaste varias frases seguidas. Esperá unos minutos antes de sumar otra.',
-            };
-        }
+            if (recentBurst >= PHRASE_BURST_LIMIT) {
+                return {
+                    ok: false,
+                    error: 'Publicaste varias frases seguidas. Esperá unos minutos antes de sumar otra.',
+                };
+            }
 
-        if (recentDaily >= PHRASE_DAILY_LIMIT) {
-            return {
-                ok: false,
-                error: 'Llegaste al límite de frases por hoy. Probá de nuevo mañana.',
-            };
+            if (recentDaily >= PHRASE_DAILY_LIMIT) {
+                return {
+                    ok: false,
+                    error: 'Llegaste al límite de frases por hoy. Probá de nuevo mañana.',
+                };
+            }
         }
 
         // La moderación nunca deja de funcionar: si ningún proveedor responde, devuelve "pending".
@@ -125,6 +121,7 @@ export async function createPhraseAction(
             meaning,
             example,
             initialComment: trimmedComment,
+            isAnonymous: authorId === null,
         });
 
         if (moderation.decision === 'rejected') {
@@ -150,7 +147,7 @@ export async function createPhraseAction(
                 status,
                 moderationReason: `${moderation.provider}: ${moderation.reason}`,
                 commentsCount: hasInitialComment ? 1 : 0,
-                authorId: session.user.id,
+                authorId,
             })
             .returning({
                 id: phrases.id,
@@ -168,7 +165,7 @@ export async function createPhraseAction(
         if (hasInitialComment) {
             await db.insert(comments).values({
                 phraseId: createdPhrase.id,
-                authorId: session.user.id,
+                authorId,
                 content: trimmedComment,
             });
         }

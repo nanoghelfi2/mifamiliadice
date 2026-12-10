@@ -1,6 +1,6 @@
 import {
     buildPhraseModerationUserMessage,
-    PHRASE_MODERATION_SYSTEM_PROMPT,
+    getPhraseModerationSystemPrompt,
 } from '@/modules/moderation/prompts/phrase-moderation.prompt';
 import {
     MODERATION_TIMEOUT_MS,
@@ -23,7 +23,9 @@ export async function moderateWithGemini(
                 'x-goog-api-key': apiKey,
             },
             body: JSON.stringify({
-                systemInstruction: { parts: [{ text: PHRASE_MODERATION_SYSTEM_PROMPT }] },
+                systemInstruction: {
+                    parts: [{ text: getPhraseModerationSystemPrompt(input.isAnonymous) }],
+                },
                 contents: [
                     {
                         role: 'user',
