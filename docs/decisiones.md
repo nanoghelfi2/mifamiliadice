@@ -113,6 +113,11 @@ Formato: fecha, decisión y motivo. Para cambiar una decisión, agregar una nuev
 - **Decisión**: aplicar un prompt de moderación más estricto únicamente a las frases creadas de forma anónima (`isAnonymous = true`), enviando a `pending` cualquier insulto a personas (incluso en broma) y malas palabras fuertes. En `/admin`, separar las frases pendientes en dos apartados independientes: **Frases anónimas pendientes de revisión** y **Frases de usuarios pendientes de revisión**.
 - **Motivo**: compensar el mayor riesgo de abuso en publicaciones sin cuenta sin restringir el tono coloquial de los usuarios registrados, y permitir priorizar la revisión manual en `/admin`.
 
+## 2026-12-10: Lista fija de insultos fuertes antes de la IA
+
+- **Decisión**: antes de consultar la cadena de IA, las frases que contengan insultos directos o groserías fuertes (lista en `src/modules/moderation/domain/strong-insult-lexicon.ts`, por ejemplo `puto`, `puta`, `forro`, `pelotudo`, `hdp`) pasan a `pending` con `lexicon` como proveedor. Aplica a todas las frases. Dichos familiares suaves como "concha", "boludo" o "culo" no están en la lista.
+- **Motivo**: en producción, las frases recientes se estaban decidiendo solo con OpenAI Moderation, que no detecta insultos ni groserías, y "sos puto nano" se publicó. La regla fija no depende de la disponibilidad de la IA.
+
 ## 2026-12-10: Comentarios anónimos con apodo opcional
 
 - **Decisión**: permitir comentar frases sin iniciar sesión. En `comments` se agrega la columna nullable `author_nickname` para guardar el apodo opcional de visitantes sin sesión (si queda vacío se muestra `Anónimo`). Reemplaza parcialmente `2026-12-08: Permisos por acción y métodos de login` respecto a comentarios; sumar ubicaciones sigue requiriendo login.

@@ -1,6 +1,12 @@
 export type ModerationDecision = 'published' | 'pending' | 'rejected';
 
-export type ModerationProviderName = 'groq' | 'gemini' | 'openrouter' | 'openai' | 'fallback';
+export type ModerationProviderName =
+    | 'groq'
+    | 'gemini'
+    | 'openrouter'
+    | 'openai'
+    | 'lexicon'
+    | 'fallback';
 
 export interface ModerationInput {
     text: string;
