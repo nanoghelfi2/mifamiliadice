@@ -236,7 +236,7 @@ export function AuthMenu() {
                                     Iniciar sesión
                                 </h2>
                                 <p className="text-xs text-muted-foreground">
-                                    Ingresá con tu correo y código OTP o con Google.
+                                    Ingresá con tu cuenta de Google.
                                 </p>
                             </div>
 
