@@ -8,7 +8,12 @@ export const SITE_DESCRIPTION =
  * URLs de las redes oficiales del proyecto (Instagram, X, LinkedIn, etc.).
  * Completar cuando estén disponibles; Google y los asistentes de IA las usan para identificar la entidad.
  */
-export const SOCIAL_PROFILES: string[] = [];
+export const SOCIAL_PROFILES: string[] = [
+    'https://www.instagram.com/mifamiliadiceok/',
+    'https://www.facebook.com/mifamiliadiceok/',
+    'https://www.tiktok.com/@mifamiliadiceok',
+    'https://www.youtube.com/@mifamiliadiceok',
+];
 
 /**
  * Serializa JSON-LD de forma segura para incrustarlo en un <script type="application/ld+json">.
