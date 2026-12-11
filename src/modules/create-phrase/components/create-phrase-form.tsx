@@ -14,6 +14,7 @@ import {
     FAMILY_TAG_OPTIONS,
     PHRASE_EXAMPLE_MAX_LENGTH,
     PHRASE_MEANING_MAX_LENGTH,
+    PHRASE_NICKNAME_MAX_LENGTH,
     PHRASE_TEXT_MAX_LENGTH,
     type FamilyTag,
 } from '@/modules/create-phrase/application/create-phrase.schema';
@@ -82,6 +83,33 @@ export function CreatePhraseForm({ isAuthenticated }: CreatePhraseFormProps) {
                             ? ` · ${submittedPhrase.familyTags.join(', ')}`
                             : ''}
                     </p>
+                </div>
+            )}
+
+            {!isAuthenticated && (
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="phrase-nickname">
+                            Apodo{' '}
+                            <span className="font-normal text-muted-foreground">(opcional)</span>
+                        </Label>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                            {values.nickname.length}/{PHRASE_NICKNAME_MAX_LENGTH}
+                        </span>
+                    </div>
+                    <Input
+                        id="phrase-nickname"
+                        name="nickname"
+                        value={values.nickname}
+                        onChange={(event) => updateField('nickname', event.target.value)}
+                        maxLength={PHRASE_NICKNAME_MAX_LENGTH}
+                        placeholder="Si lo dejás vacío se publicará como Anónimo"
+                        aria-invalid={Boolean(errors.nickname)}
+                        className={cn(errors.nickname && 'border-destructive')}
+                    />
+                    {errors.nickname && (
+                        <p className="text-xs text-destructive">{errors.nickname}</p>
+                    )}
                 </div>
             )}
 

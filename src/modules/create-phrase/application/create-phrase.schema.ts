@@ -6,6 +6,7 @@ import type { ComboboxOption } from '@/components/ui/combobox';
 export const PHRASE_TEXT_MAX_LENGTH = 80;
 export const PHRASE_MEANING_MAX_LENGTH = 160;
 export const PHRASE_EXAMPLE_MAX_LENGTH = 160;
+export const PHRASE_NICKNAME_MAX_LENGTH = 40;
 
 export const FAMILY_TAG_VALUES = [
     'abuelo',
@@ -137,6 +138,15 @@ export const createPhraseSchema = z.object({
         (value) => value === '' || value.length >= 3,
         'El comentario es muy corto (mínimo 3 caracteres) o dejalo vacío.',
     ),
+    nickname: z
+        .string()
+        .trim()
+        .max(
+            PHRASE_NICKNAME_MAX_LENGTH,
+            `El apodo no puede superar los ${PHRASE_NICKNAME_MAX_LENGTH} caracteres.`,
+        )
+        .optional()
+        .default(''),
 });
 
 export type CreatePhraseInput = z.infer<typeof createPhraseSchema>;

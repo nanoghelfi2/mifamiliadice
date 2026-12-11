@@ -111,6 +111,7 @@ export const phrases = pgTable(
         authorId: text('author_id').references(() => user.id, {
             onDelete: 'set null',
         }),
+        authorNickname: text('author_nickname'),
 
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at').notNull().defaultNow(),

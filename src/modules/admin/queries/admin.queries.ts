@@ -88,6 +88,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
                 moderationReason: phrases.moderationReason,
                 authorId: phrases.authorId,
                 authorName: user.name,
+                authorNickname: phrases.authorNickname,
                 createdAt: phrases.createdAt,
             })
             .from(phrases)
@@ -145,7 +146,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
             totalUsers: usersCountRow?.total ?? 0,
             openReports: openReportsCountRow?.total ?? 0,
         },
-        pendingPhrases,
+        pendingPhrases: pendingPhrases.map(({ authorNickname, ...phrase }) => ({
+            ...phrase,
+            authorName: phrase.authorName ?? authorNickname ?? null,
+        })),
         openReports,
         topPhrases,
     };

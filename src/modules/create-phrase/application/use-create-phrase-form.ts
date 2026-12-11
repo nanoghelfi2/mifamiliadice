@@ -21,6 +21,7 @@ export interface CreatePhraseFormValues {
     country: string;
     familyTags: FamilyTag[];
     initialComment: string;
+    nickname: string;
 }
 
 export type CreatePhraseFormErrors = Partial<Record<keyof CreatePhraseFormValues, string>>;
@@ -32,6 +33,7 @@ const INITIAL_VALUES: CreatePhraseFormValues = {
     country: '',
     familyTags: [],
     initialComment: '',
+    nickname: '',
 };
 
 export function useCreatePhraseForm() {

@@ -88,9 +88,10 @@ export async function createPhraseAction(
         };
     }
 
-    const { text, meaning, example, country, familyTags, initialComment } = parsed.data;
+    const { text, meaning, example, country, familyTags, initialComment, nickname } = parsed.data;
     const trimmedComment = initialComment.trim();
     const hasInitialComment = trimmedComment.length > 0;
+    const authorNickname = authorId ? null : nickname.trim() || null;
     const normalizedText = normalizePhraseText(text);
 
     try {
@@ -148,6 +149,7 @@ export async function createPhraseAction(
                 moderationReason: `${moderation.provider}: ${moderation.reason}`,
                 commentsCount: hasInitialComment ? 1 : 0,
                 authorId,
+                authorNickname,
             })
             .returning({
                 id: phrases.id,
@@ -166,6 +168,7 @@ export async function createPhraseAction(
             await db.insert(comments).values({
                 phraseId: createdPhrase.id,
                 authorId,
+                authorNickname,
                 content: trimmedComment,
             });
         }

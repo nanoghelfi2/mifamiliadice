@@ -146,6 +146,7 @@ export async function listPublishedPhrases(
             commentsCount: phrases.commentsCount,
             createdAt: phrases.createdAt,
             authorName: user.name,
+            authorNickname: phrases.authorNickname,
         })
         .from(phrases)
         .leftJoin(user, eq(phrases.authorId, user.id))
@@ -156,8 +157,9 @@ export async function listPublishedPhrases(
 
     const votesMap = await getUserVotesMap(rows.map((row) => row.id));
 
-    return rows.map((row) => ({
+    return rows.map(({ authorNickname, ...row }) => ({
         ...row,
+        authorName: row.authorName ?? authorNickname ?? null,
         userVote: votesMap.get(row.id) ?? null,
     }));
 }
@@ -179,6 +181,7 @@ export const getPhraseDetailBySlug = cache(
             createdAt: phrases.createdAt,
             authorId: phrases.authorId,
             authorName: user.name,
+            authorNickname: phrases.authorNickname,
         })
         .from(phrases)
         .leftJoin(user, eq(phrases.authorId, user.id))
@@ -236,9 +239,12 @@ export const getPhraseDetailBySlug = cache(
         isAuthor: Boolean(phrase.authorId && comment.authorId === phrase.authorId),
     }));
 
+    const { authorNickname: phraseAuthorNickname, ...phraseData } = phrase;
+
     return {
         phrase: {
-            ...phrase,
+            ...phraseData,
+            authorName: phraseData.authorName ?? phraseAuthorNickname ?? null,
             userVote: votesMap.get(phrase.id) ?? null,
             userContributedCountry,
         },
