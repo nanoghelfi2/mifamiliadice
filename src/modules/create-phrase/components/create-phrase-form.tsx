@@ -119,8 +119,9 @@ export function CreatePhraseForm({ isAuthenticated }: CreatePhraseFormProps) {
             {/* 2. Significado */}
             <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                    <Label htmlFor="phrase-meaning" required>
-                        Significado
+                    <Label htmlFor="phrase-meaning">
+                        Significado{' '}
+                        <span className="font-normal text-muted-foreground">(opcional)</span>
                     </Label>
                     <span
                         className={cn(

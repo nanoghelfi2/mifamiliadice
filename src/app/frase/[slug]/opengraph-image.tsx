@@ -26,7 +26,7 @@ export default async function PhraseOpenGraphImage({ params }: PhraseOgImageProp
     const phrase = await getPublishedPhraseForOg(slug);
 
     const headline = phrase ? `“${truncateText(phrase.text, 72)}”` : 'Mi Familia Dice';
-    const description = phrase
+    const description = phrase?.meaning
         ? truncateText(phrase.meaning, 170)
         : 'Un lugar donde las familias comparten frases y palabras únicas que usan en casa.';
     const countries = phrase?.countries.slice(0, 3) ?? [];

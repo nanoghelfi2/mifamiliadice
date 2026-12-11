@@ -38,7 +38,9 @@ export async function generateMetadata({ params }: PhraseDetailPageProps): Promi
 
     const { phrase } = detail;
     const title = `¿Qué significa «${phrase.text}»?`;
-    const description = truncateText(phrase.meaning, 155);
+    const description = phrase.meaning
+        ? truncateText(phrase.meaning, 155)
+        : '¿En tu casa también se dice esta frase? Descubrí qué significa y sumá tu voto en Mi Familia Dice.';
     const canonicalPath = `/frase/${phrase.slug}`;
 
     return {

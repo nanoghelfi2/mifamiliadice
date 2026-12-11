@@ -13,10 +13,11 @@ export async function GET() {
 
     const phraseLines =
         phrases.length > 0
-            ? phrases.map(
-                  (phrase) =>
-                      `- [${cleanLine(phrase.text)}](${siteUrl}/frase/${phrase.slug}): ${cleanLine(phrase.meaning)}`,
-              )
+            ? phrases.map((phrase) => {
+                  const cleanedMeaning = cleanLine(phrase.meaning);
+                  const base = `- [${cleanLine(phrase.text)}](${siteUrl}/frase/${phrase.slug})`;
+                  return cleanedMeaning ? `${base}: ${cleanedMeaning}` : base;
+              })
             : ['- Todavía no hay frases publicadas.'];
 
     const body = [

@@ -42,10 +42,12 @@ export function PhraseDetailCard({
                     &ldquo;{phrase.text}&rdquo;
                 </h1>
 
-                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                    <span className="font-medium text-foreground/80">Significado:</span>{' '}
-                    {phrase.meaning}
-                </p>
+                {phrase.meaning && (
+                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                        <span className="font-medium text-foreground/80">Significado:</span>{' '}
+                        {phrase.meaning}
+                    </p>
+                )}
 
                 {phrase.example && (
                     <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">

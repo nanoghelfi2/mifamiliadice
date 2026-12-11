@@ -44,10 +44,12 @@ export function PhraseCard({ phrase, isAdmin = false }: PhraseCardProps) {
                     </Link>
                 </h2>
 
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                    <span className="font-medium text-foreground/80">Significado:</span>{' '}
-                    {phrase.meaning}
-                </p>
+                {phrase.meaning && (
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                        <span className="font-medium text-foreground/80">Significado:</span>{' '}
+                        {phrase.meaning}
+                    </p>
+                )}
 
                 {phrase.example && (
                     <p className="text-sm leading-relaxed text-muted-foreground">

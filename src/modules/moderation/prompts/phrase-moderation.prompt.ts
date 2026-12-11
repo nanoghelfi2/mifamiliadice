@@ -33,7 +33,7 @@ export function getPhraseModerationSystemPrompt(isAnonymous = false): string {
 export function buildPhraseModerationUserMessage(input: ModerationInput): string {
     return [
         `Frase: ${input.text}`,
-        `Significado: ${input.meaning}`,
+        `Significado: ${input.meaning || '(sin significado)'}`,
         `Ejemplo de uso: ${input.example || '(sin ejemplo)'}`,
         `Comentario inicial: ${input.initialComment || '(sin comentario)'}`,
     ].join('\n');

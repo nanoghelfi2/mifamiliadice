@@ -107,11 +107,13 @@ export const createPhraseSchema = z.object({
         z
             .string()
             .trim()
-            .min(5, 'Contanos qué significa esta frase (mínimo 5 caracteres).')
             .max(
                 PHRASE_MEANING_MAX_LENGTH,
                 `El significado no puede superar los ${PHRASE_MEANING_MAX_LENGTH} caracteres.`,
             ),
+    ).refine(
+        (value) => value === '' || value.length >= 5,
+        'El significado es muy corto (mínimo 5 caracteres) o dejalo vacío.',
     ),
     example: withAntiSpamRules(
         z

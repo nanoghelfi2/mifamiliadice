@@ -80,7 +80,9 @@ export function AdminDashboard({ data }: AdminDashboardProps) {
                                 </span>
                             )}
                         </div>
-                        <p className="text-sm text-muted-foreground">{phrase.meaning}</p>
+                        {phrase.meaning && (
+                            <p className="text-sm text-muted-foreground">{phrase.meaning}</p>
+                        )}
                         {phrase.example && (
                             <p className="text-xs italic text-muted-foreground">
                                 Ejemplo: {phrase.example}

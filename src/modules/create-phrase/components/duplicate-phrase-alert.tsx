@@ -35,7 +35,9 @@ export function DuplicatePhraseAlert({ matches }: DuplicatePhraseAlertProps) {
                             </span>
                             <Badge variant="outline">{match.country}</Badge>
                         </div>
-                        <p className="text-xs text-muted-foreground">{match.meaning}</p>
+                        {match.meaning && (
+                            <p className="text-xs text-muted-foreground">{match.meaning}</p>
+                        )}
                         <Link
                             href={`/frase/${match.slug}`}
                             className="w-fit text-xs font-medium text-foreground underline underline-offset-4 hover:opacity-80"
