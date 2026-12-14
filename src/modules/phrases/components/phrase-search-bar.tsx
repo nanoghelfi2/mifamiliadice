@@ -47,13 +47,32 @@ export function PhraseSearchBar() {
         Boolean(currentCountry || currentFamilyTag || currentSort !== DEFAULT_SORT),
     );
     const isFirstRender = useRef(true);
+    const debounceTimerRef = useRef<number | null>(null);
+    const pendingQueriesRef = useRef<Set<string>>(new Set());
+    const lastCommittedQueryRef = useRef<string>(currentQuery);
+    const searchParamsRef = useRef(searchParams);
 
     useEffect(() => {
+        searchParamsRef.current = searchParams;
+    }, [searchParams]);
+
+    useEffect(() => {
+        if (pendingQueriesRef.current.has(currentQuery)) {
+            if (currentQuery === lastCommittedQueryRef.current) {
+                pendingQueriesRef.current.clear();
+            } else {
+                pendingQueriesRef.current.delete(currentQuery);
+            }
+            return;
+        }
+
+        pendingQueriesRef.current.clear();
+        lastCommittedQueryRef.current = currentQuery;
         setQueryInput(currentQuery);
     }, [currentQuery]);
 
     function updateParams(updates: Record<string, string | null>) {
-        const next = new URLSearchParams(searchParams.toString());
+        const next = new URLSearchParams(searchParamsRef.current.toString());
 
         for (const [key, value] of Object.entries(updates)) {
             if (!value || (key === 'orden' && value === DEFAULT_SORT)) {
@@ -69,21 +88,39 @@ export function PhraseSearchBar() {
         });
     }
 
+    function commitQuery(rawQuery: string) {
+        const normalized = rawQuery.trim();
+        if (normalized === lastCommittedQueryRef.current && normalized === currentQuery) {
+            return;
+        }
+
+        pendingQueriesRef.current.add(normalized);
+        lastCommittedQueryRef.current = normalized;
+        updateParams({ q: normalized || null });
+    }
+
     useEffect(() => {
         if (isFirstRender.current) {
             isFirstRender.current = false;
             return;
         }
 
-        if (queryInput === currentQuery) {
+        const normalized = queryInput.trim();
+        if (normalized === currentQuery && normalized === lastCommittedQueryRef.current) {
             return;
         }
 
-        const timer = window.setTimeout(() => {
-            updateParams({ q: queryInput.trim() || null });
+        debounceTimerRef.current = window.setTimeout(() => {
+            debounceTimerRef.current = null;
+            commitQuery(queryInput);
         }, 300);
 
-        return () => window.clearTimeout(timer);
+        return () => {
+            if (debounceTimerRef.current !== null) {
+                window.clearTimeout(debounceTimerRef.current);
+                debounceTimerRef.current = null;
+            }
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [queryInput]);
 
@@ -95,10 +132,28 @@ export function PhraseSearchBar() {
     const hasAnyFilter = Boolean(currentQuery || activeFiltersCount > 0);
 
     function handleClearAll() {
+        if (debounceTimerRef.current !== null) {
+            window.clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+        pendingQueriesRef.current.add('');
+        lastCommittedQueryRef.current = '';
         setQueryInput('');
         startTransition(() => {
             router.replace('/', { scroll: false });
         });
+    }
+
+    function handleSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+        if (event.key !== 'Enter') {
+            return;
+        }
+        event.preventDefault();
+        if (debounceTimerRef.current !== null) {
+            window.clearTimeout(debounceTimerRef.current);
+            debounceTimerRef.current = null;
+        }
+        commitQuery(queryInput);
     }
 
     return (
@@ -108,8 +163,9 @@ export function PhraseSearchBar() {
                     type="search"
                     value={queryInput}
                     onChange={(event) => setQueryInput(event.target.value)}
+                    onKeyDown={handleSearchKeyDown}
                     leftIcon={isPending ? <Loader2 className="animate-spin" /> : <Search />}
-                    placeholder="Buscar frase o dicho... (ej: 'calavera no chilla', 'apapachar')"
+                    placeholder="Buscá una frase, palabra o dicho"
                     aria-label="Buscar frase o dicho"
                     className="bg-card shadow-xs focus-visible:bg-white dark:bg-black dark:focus-visible:bg-black py-6!"
                 />
