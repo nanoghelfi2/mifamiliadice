@@ -119,7 +119,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
                 style={{
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '112px',
+                    flexGrow: 1,
                 }}
             >
                 <div
@@ -167,6 +167,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
                     style={{
                         display: 'flex',
                         flexDirection: 'column',
+                        flexGrow: 1,
+                        justifyContent: 'center',
                         gap: '32px',
                     }}
                 >
