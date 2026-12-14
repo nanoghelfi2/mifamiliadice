@@ -13,7 +13,9 @@ import {
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-    title: 'Frases y dichos de familia',
+    title: 'Mi Familia Dice | Frases y dichos de familia',
+    description:
+        'Descubrí qué significan los dichos y palabras que se usan en otras familias y compartí las frases que se dicen en tu casa.',
     alternates: {
         canonical: '/',
     },

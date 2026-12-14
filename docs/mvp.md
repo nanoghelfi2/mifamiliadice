@@ -20,6 +20,7 @@ Ver [decisiones.md](decisiones.md).
 
 ## Pendientes
 
+- SEO en producción. Después de publicar el título y la descripción de la portada, revisar su indexación y el rendimiento de la consulta «mi familia dice» en Google Search Console. Enviar `/sitemap.xml` si todavía no está registrado.
 - Modelo de países y provincias: catálogo cerrado o texto libre.
 - Reportes de frases y comentarios por parte de usuarios (la moderación automática ya está implementada, ver [moderation.md](moderation.md)).
 - Arquitectura — listado concreto de módulos (por feature y/o por screen) una vez definidas las pantallas.
