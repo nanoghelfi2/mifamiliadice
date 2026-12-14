@@ -88,6 +88,11 @@ export function PhraseCard({ phrase, isAdmin = false }: PhraseCardProps) {
                 {isAdmin && (
                     <div className="flex items-center gap-1.5">
                         <DownloadPhraseImageButton phraseId={phrase.id} slug={phrase.slug} />
+                        <DownloadPhraseImageButton
+                            phraseId={phrase.id}
+                            slug={phrase.slug}
+                            format="story"
+                        />
                         <DeletePhraseButton phraseId={phrase.id} phraseText={phrase.text} />
                     </div>
                 )}
