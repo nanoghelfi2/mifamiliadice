@@ -123,3 +123,9 @@ Formato: fecha, decisión y motivo. Para cambiar una decisión, agregar una nuev
 - **Decisión**: permitir comentar frases sin iniciar sesión. En `comments` se agrega la columna nullable `author_nickname` para guardar el apodo opcional de visitantes sin sesión (si queda vacío se muestra `Anónimo`). Reemplaza parcialmente `2026-12-08: Permisos por acción y métodos de login` respecto a comentarios; sumar ubicaciones sigue requiriendo login.
 - **Motivo**: eliminar la fricción para participar con anécdotas en las frases, ofreciendo igualmente el botón de Google (`o Iniciá sesión`) junto al campo de apodo.
 
+## 2026-12-14: URL de producción provisoria
+
+- **Decisión**: la URL de producción es `https://mifamiliadice.vercel.app`. Se usará mientras el producto no tenga éxito; si luego se contrata un dominio propio, se cambia la URL sin tocar el código.
+- **Implementación**: el host de las imágenes Open Graph (pie de `src/app/opengraph-image.tsx` y `src/app/frase/[slug]/opengraph-image.tsx`) se obtiene de `getSiteUrl()` en lugar de estar escrito a mano.
+- **Motivo**: evitar mostrar en las vistas previas un dominio (`mifamiliadice.com`) que no está contratado. Un dominio pago se configurará después con `NEXT_PUBLIC_APP_URL` en Vercel.
+

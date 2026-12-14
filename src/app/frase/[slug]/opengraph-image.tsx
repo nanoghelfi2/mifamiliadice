@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 
+import { getSiteUrl } from '@/lib/site-url';
 import { getPublishedPhraseForOg } from '@/modules/phrases/queries/phrases.queries';
 
 export const alt = 'Frase familiar en Mi Familia Dice';
@@ -30,6 +31,7 @@ export default async function PhraseOpenGraphImage({ params }: PhraseOgImageProp
         ? truncateText(phrase.meaning, 170)
         : 'Un lugar donde las familias comparten frases y palabras únicas que usan en casa.';
     const countries = phrase?.countries.slice(0, 3) ?? [];
+    const siteHost = new URL(getSiteUrl()).host;
 
     const headlineFontSize = headline.length > 48 ? 54 : headline.length > 28 ? 64 : 74;
 
@@ -164,7 +166,7 @@ export default async function PhraseOpenGraphImage({ params }: PhraseOgImageProp
                     }}
                 >
                     <span>¿En tu casa también se dice así?</span>
-                    <span>mifamiliadice.com</span>
+                    <span>{siteHost}</span>
                 </div>
             </div>
         ),

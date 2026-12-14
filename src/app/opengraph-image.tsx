@@ -1,5 +1,7 @@
 import { ImageResponse } from 'next/og';
 
+import { getSiteUrl } from '@/lib/site-url';
+
 export const alt = 'Mi Familia Dice — Frases y palabras únicas que usan las familias en casa';
 export const size = {
     width: 1200,
@@ -8,6 +10,8 @@ export const size = {
 export const contentType = 'image/png';
 
 export default function OpenGraphImage() {
+    const siteHost = new URL(getSiteUrl()).host;
+
     return new ImageResponse(
         (
             <div
@@ -105,7 +109,7 @@ export default function OpenGraphImage() {
                         color: '#71717a',
                     }}
                 >
-                    <span>mifamiliadice.com</span>
+                    <span>{siteHost}</span>
                     <span>Archivo colaborativo de dichos familiares</span>
                 </div>
             </div>
