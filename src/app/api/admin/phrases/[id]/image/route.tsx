@@ -72,7 +72,7 @@ export async function GET(
 
     const headline = `“${truncateText(phrase.text, 90)}”`;
     const meaning = truncateText(phrase.meaning, 220);
-    const example = phrase.example ? truncateText(phrase.example, 220) : null;
+    const example = phrase.example ? `“${truncateText(phrase.example, 220)}”` : null;
     const familyTags = await Promise.all(
         phrase.familyTags.map(async (tag) => {
             const meta = getFamilyTagMeta(tag);
@@ -224,7 +224,7 @@ export async function GET(
                                     color: '#d4d4d8',
                                 }}
                             >
-                                “{example}”
+                                {example}
                             </div>
                         </div>
                     ) : null}
