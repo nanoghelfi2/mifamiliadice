@@ -36,13 +36,71 @@ const INITIAL_VALUES: CreatePhraseFormValues = {
     nickname: '',
 };
 
+const DRAFT_STORAGE_KEY = 'mfd_create_phrase_draft_v1';
+
+function isEmptyValues(values: CreatePhraseFormValues): boolean {
+    return (
+        values.text === '' &&
+        values.meaning === '' &&
+        values.example === '' &&
+        values.country === '' &&
+        values.familyTags.length === 0 &&
+        values.initialComment === '' &&
+        values.nickname === ''
+    );
+}
+
+function readDraftFromStorage(): CreatePhraseFormValues | null {
+    try {
+        const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as Partial<CreatePhraseFormValues>;
+        return {
+            text: typeof parsed.text === 'string' ? parsed.text : '',
+            meaning: typeof parsed.meaning === 'string' ? parsed.meaning : '',
+            example: typeof parsed.example === 'string' ? parsed.example : '',
+            country: typeof parsed.country === 'string' ? parsed.country : '',
+            familyTags: Array.isArray(parsed.familyTags)
+                ? (parsed.familyTags.filter((tag): tag is FamilyTag => typeof tag === 'string'))
+                : [],
+            initialComment:
+                typeof parsed.initialComment === 'string' ? parsed.initialComment : '',
+            nickname: typeof parsed.nickname === 'string' ? parsed.nickname : '',
+        };
+    } catch {
+        return null;
+    }
+}
+
 export function useCreatePhraseForm() {
     const [values, setValues] = useState<CreatePhraseFormValues>(INITIAL_VALUES);
+    const [hasHydratedDraft, setHasHydratedDraft] = useState(false);
     const [errors, setErrors] = useState<CreatePhraseFormErrors>({});
     const [serverError, setServerError] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submittedPhrase, setSubmittedPhrase] = useState<CreatedPhraseSummary | null>(null);
     const [similarPhrases, setSimilarPhrases] = useState<SimilarPhraseMatch[]>([]);
+
+    useEffect(() => {
+        const savedDraft = readDraftFromStorage();
+        if (savedDraft) {
+            setValues(savedDraft);
+        }
+        setHasHydratedDraft(true);
+    }, []);
+
+    useEffect(() => {
+        if (!hasHydratedDraft) return;
+        try {
+            if (isEmptyValues(values)) {
+                window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+            } else {
+                window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(values));
+            }
+        } catch {
+            // Ignorar si localStorage no está disponible (modo privado/cuota).
+        }
+    }, [values, hasHydratedDraft]);
 
     useEffect(() => {
         const trimmed = values.text.trim();
@@ -125,6 +183,11 @@ export function useCreatePhraseForm() {
             setSubmittedPhrase(response.phrase);
             setValues(INITIAL_VALUES);
             setSimilarPhrases([]);
+            try {
+                window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+            } catch {
+                // Ignorar si localStorage no está disponible.
+            }
         } catch {
             setServerError('Ocurrió un error al publicar la frase. Intentá nuevamente.');
         } finally {

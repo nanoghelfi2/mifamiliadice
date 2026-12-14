@@ -4,6 +4,7 @@ import { Twemoji } from '@/components/twemoji';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { DeletePhraseButton } from '@/modules/admin/components/delete-phrase-button';
+import { DownloadPhraseImageButton } from '@/modules/admin/components/download-phrase-image-button';
 import { PhraseCardActions } from '@/modules/phrases/components/phrase-card-actions';
 import { PhraseCountriesList } from '@/modules/phrases/components/phrase-countries-list';
 import { formatRelativeDate } from '@/modules/phrases/domain/phrase-formatters';
@@ -45,14 +46,14 @@ export function PhraseCard({ phrase, isAdmin = false }: PhraseCardProps) {
                 </h2>
 
                 {phrase.meaning && (
-                    <p className="text-sm leading-relaxed text-muted-foreground">
+                    <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
                         <span className="font-medium text-foreground/80">Significado:</span>{' '}
                         {phrase.meaning}
                     </p>
                 )}
 
                 {phrase.example && (
-                    <p className="text-sm leading-relaxed text-muted-foreground">
+                    <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
                         <span className="font-medium text-foreground/80">Ejemplo:</span>{' '}
                         <span className="italic">&ldquo;{phrase.example}&rdquo;</span>
                     </p>
@@ -84,7 +85,12 @@ export function PhraseCard({ phrase, isAdmin = false }: PhraseCardProps) {
                     commentsCount={phrase.commentsCount}
                     initialUserVote={phrase.userVote}
                 />
-                {isAdmin && <DeletePhraseButton phraseId={phrase.id} phraseText={phrase.text} />}
+                {isAdmin && (
+                    <div className="flex items-center gap-1.5">
+                        <DownloadPhraseImageButton phraseId={phrase.id} slug={phrase.slug} />
+                        <DeletePhraseButton phraseId={phrase.id} phraseText={phrase.text} />
+                    </div>
+                )}
             </div>
         </Card>
     );

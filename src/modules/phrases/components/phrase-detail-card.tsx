@@ -2,6 +2,7 @@ import { Twemoji } from '@/components/twemoji';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { DeletePhraseButton } from '@/modules/admin/components/delete-phrase-button';
+import { DownloadPhraseImageButton } from '@/modules/admin/components/download-phrase-image-button';
 import { AddCountryButton } from '@/modules/phrases/components/add-country-button';
 import { PhraseCardActions } from '@/modules/phrases/components/phrase-card-actions';
 import { PhraseCountriesList } from '@/modules/phrases/components/phrase-countries-list';
@@ -43,17 +44,17 @@ export function PhraseDetailCard({
                 </h1>
 
                 {phrase.meaning && (
-                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                        <span className="font-medium text-foreground/80">Significado:</span>{' '}
-                        {phrase.meaning}
-                    </p>
+                    <div className="flex flex-col gap-0.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                        <span className="font-medium text-foreground/80">Significado</span>
+                        <p className="whitespace-pre-line">{phrase.meaning}</p>
+                    </div>
                 )}
 
                 {phrase.example && (
-                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                        <span className="font-medium text-foreground/80">Ejemplo:</span>{' '}
-                        <span className="italic">&ldquo;{phrase.example}&rdquo;</span>
-                    </p>
+                    <div className="flex flex-col gap-0.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                        <span className="font-medium text-foreground/80">Ejemplo de uso</span>
+                        <p className="whitespace-pre-line italic">{phrase.example}</p>
+                    </div>
                 )}
 
                 {phrase.familyTags.length > 0 && (
@@ -92,11 +93,14 @@ export function PhraseDetailCard({
                     showCommentsLink={false}
                 />
                 {isAdmin && (
-                    <DeletePhraseButton
-                        phraseId={phrase.id}
-                        phraseText={phrase.text}
-                        redirectHome
-                    />
+                    <div className="flex items-center gap-1.5">
+                        <DownloadPhraseImageButton phraseId={phrase.id} slug={phrase.slug} />
+                        <DeletePhraseButton
+                            phraseId={phrase.id}
+                            phraseText={phrase.text}
+                            redirectHome
+                        />
+                    </div>
                 )}
             </div>
         </Card>

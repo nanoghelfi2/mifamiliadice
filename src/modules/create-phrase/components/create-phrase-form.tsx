@@ -2,6 +2,7 @@
 
 import { AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
 
+import { Twemoji } from '@/components/twemoji';
 import { Button } from '@/components/ui/button';
 import { ChipToggleGroup } from '@/components/ui/chip-toggle';
 import { Combobox } from '@/components/ui/combobox';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { LoginPanel } from '@/modules/auth/components/login-panel';
 import {
     COUNTRY_OPTIONS,
     FAMILY_TAG_OPTIONS,
@@ -20,6 +22,12 @@ import {
 } from '@/modules/create-phrase/application/create-phrase.schema';
 import { useCreatePhraseForm } from '@/modules/create-phrase/application/use-create-phrase-form';
 import { DuplicatePhraseAlert } from '@/modules/create-phrase/components/duplicate-phrase-alert';
+import { getFamilyTagMeta } from '@/modules/phrases/domain/phrase-metadata';
+
+const FAMILY_TAG_CHIP_ITEMS = FAMILY_TAG_OPTIONS.map((tag) => ({
+    ...tag,
+    icon: <Twemoji emoji={getFamilyTagMeta(tag.value).emoji} />,
+}));
 
 interface CreatePhraseFormProps {
     isAuthenticated: boolean;
@@ -97,16 +105,24 @@ export function CreatePhraseForm({ isAuthenticated }: CreatePhraseFormProps) {
                             {values.nickname.length}/{PHRASE_NICKNAME_MAX_LENGTH}
                         </span>
                     </div>
-                    <Input
-                        id="phrase-nickname"
-                        name="nickname"
-                        value={values.nickname}
-                        onChange={(event) => updateField('nickname', event.target.value)}
-                        maxLength={PHRASE_NICKNAME_MAX_LENGTH}
-                        placeholder="Si lo dejás vacío se publicará como Anónimo"
-                        aria-invalid={Boolean(errors.nickname)}
-                        className={cn(errors.nickname && 'border-destructive')}
-                    />
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                        <Input
+                            id="phrase-nickname"
+                            name="nickname"
+                            value={values.nickname}
+                            onChange={(event) => updateField('nickname', event.target.value)}
+                            maxLength={PHRASE_NICKNAME_MAX_LENGTH}
+                            placeholder="Si lo dejás vacío se publicará como Anónimo"
+                            aria-invalid={Boolean(errors.nickname)}
+                            className={cn('sm:flex-1', errors.nickname && 'border-destructive')}
+                        />
+                        <span className="text-center text-xs text-muted-foreground sm:shrink-0">
+                            o
+                        </span>
+                        <div className="sm:shrink-0">
+                            <LoginPanel callbackUrl="/nueva-frase" />
+                        </div>
+                    </div>
                     {errors.nickname && (
                         <p className="text-xs text-destructive">{errors.nickname}</p>
                     )}
@@ -233,37 +249,43 @@ export function CreatePhraseForm({ isAuthenticated }: CreatePhraseFormProps) {
                     <span className="font-normal text-muted-foreground">(opcional)</span>
                 </Label>
                 <ChipToggleGroup
-                    items={FAMILY_TAG_OPTIONS}
+                    items={FAMILY_TAG_CHIP_ITEMS}
                     value={values.familyTags}
                     onValueChange={(nextTags) => updateField('familyTags', nextTags as FamilyTag[])}
                     multiple
                 />
             </div>
 
-            {/* 6. Comentario inicial / Anécdota */}
+            {/* 6. Contá una anécdota */}
             <div className="flex flex-col gap-2">
                 <Label htmlFor="phrase-initial-comment">
-                    Comentario inicial / Anécdota{' '}
+                    Contá una anécdota{' '}
                     <span className="font-normal text-muted-foreground">(opcional)</span>
                 </Label>
-                <Textarea
-                    id="phrase-initial-comment"
-                    name="initialComment"
-                    rows={3}
-                    value={values.initialComment}
-                    onChange={(event) => updateField('initialComment', event.target.value)}
-                    placeholder="Contá en qué situación la decían o alguna anécdota familiar..."
-                />
                 {isAuthenticated ? (
-                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Sparkles className="size-3.5 shrink-0 text-highlight" />
-                        <span>Tus comentarios en esta frase van a verse resaltados</span>
-                    </p>
+                    <>
+                        <Textarea
+                            id="phrase-initial-comment"
+                            name="initialComment"
+                            rows={3}
+                            value={values.initialComment}
+                            onChange={(event) => updateField('initialComment', event.target.value)}
+                            placeholder="Contá en qué situación la decían o alguna anécdota familiar..."
+                        />
+                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Sparkles className="size-3.5 shrink-0 text-highlight" />
+                            <span>Tus comentarios en esta frase van a verse resaltados</span>
+                        </p>
+                    </>
                 ) : (
-                    <p className="text-xs text-muted-foreground">
-                        Como publicás sin sesión, este comentario aparecerá como Anónimo y sin
-                        resaltado de autor.
-                    </p>
+                    <div className="flex flex-col gap-3 rounded-lg border border-orange-500/30 bg-orange-500/5 p-3.5">
+                        <p className="text-xs text-muted-foreground text-center">
+                            Para escribir una anécdota, debés iniciar sesión.
+                        </p>
+                        <div className="w-full flex justify-center">
+                            <LoginPanel callbackUrl="/nueva-frase" />
+                        </div>
+                    </div>
                 )}
             </div>
 

@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { cache } from 'react';
 
 import { db } from '@/db';
@@ -195,6 +195,9 @@ export const getPhraseDetailBySlug = cache(
     const authorOrder = phrase.authorId
         ? sql<number>`CASE WHEN ${comments.authorId} = ${phrase.authorId} THEN 0 ELSE 1 END`
         : sql<number>`1`;
+    const authorCreatedAtAsc = phrase.authorId
+        ? sql`CASE WHEN ${comments.authorId} = ${phrase.authorId} THEN ${comments.createdAt} END ASC`
+        : sql`1`;
 
     const [rawComments, votesMap, session] = await Promise.all([
         db
@@ -209,7 +212,7 @@ export const getPhraseDetailBySlug = cache(
             .from(comments)
             .leftJoin(user, eq(comments.authorId, user.id))
             .where(eq(comments.phraseId, phrase.id))
-            .orderBy(authorOrder, desc(comments.createdAt)),
+            .orderBy(authorOrder, authorCreatedAtAsc, desc(comments.createdAt)),
         getUserVotesMap([phrase.id]),
         getSession(),
     ]);
@@ -270,6 +273,58 @@ export async function getPublishedPhraseForOg(slug: string): Promise<PhraseOgSum
         .limit(1);
 
     return row ?? null;
+}
+
+export interface PhraseAdminImageData {
+    slug: string;
+    text: string;
+    meaning: string;
+    example: string | null;
+    familyTags: string[];
+    authorStory: string | null;
+}
+
+export async function getPhraseForAdminImage(
+    phraseId: string,
+): Promise<PhraseAdminImageData | null> {
+    const [row] = await db
+        .select({
+            id: phrases.id,
+            slug: phrases.slug,
+            text: phrases.text,
+            meaning: phrases.meaning,
+            example: phrases.example,
+            familyTags: phrases.familyTags,
+            authorId: phrases.authorId,
+        })
+        .from(phrases)
+        .where(eq(phrases.id, phraseId))
+        .limit(1);
+
+    if (!row) {
+        return null;
+    }
+
+    let authorStory: string | null = null;
+    if (row.authorId) {
+        const [authorComment] = await db
+            .select({ content: comments.content })
+            .from(comments)
+            .where(and(eq(comments.phraseId, row.id), eq(comments.authorId, row.authorId)))
+            .orderBy(asc(comments.createdAt))
+            .limit(1);
+
+        authorStory = authorComment?.content ?? null;
+    }
+
+    return {
+        slug: row.slug,
+        text: row.text,
+        meaning: row.meaning,
+        example: row.example,
+        familyTags: row.familyTags,
+        authorStory,
+    };
 }
 
 export interface PhraseSitemapEntry {
