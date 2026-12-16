@@ -5,11 +5,17 @@ import {
     timestamp,
     boolean,
     integer,
+    jsonb,
     uuid,
     index,
     uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
+
+import {
+    DEFAULT_REACTION_COUNTS,
+    type ReactionCounts,
+} from '@/modules/reactions/domain/reaction-types';
 
 // ==========================================
 // ENUMS
@@ -25,6 +31,10 @@ export const voteTypeEnum = pgEnum('vote_type', [
 export const reportTargetTypeEnum = pgEnum('report_target_type', ['phrase', 'comment']);
 
 export const reportStatusEnum = pgEnum('report_status', ['open', 'resolved', 'dismissed']);
+
+export const reactionTargetTypeEnum = pgEnum('reaction_target_type', ['comment', 'phrase']);
+
+export const reactionTypeEnum = pgEnum('reaction_type', ['love', 'funny', 'nostalgia']);
 
 // ==========================================
 // BETTER AUTH TABLES
@@ -153,10 +163,37 @@ export const comments = pgTable(
         authorId: text('author_id').references(() => user.id, { onDelete: 'set null' }),
         authorNickname: text('author_nickname'),
         content: text('content').notNull(),
+        reactionCounts: jsonb('reaction_counts')
+            .$type<ReactionCounts>()
+            .notNull()
+            .default(DEFAULT_REACTION_COUNTS),
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at').notNull().defaultNow(),
     },
     (table) => [index('comments_phrase_created_idx').on(table.phraseId, table.createdAt)],
+);
+
+export const reactions = pgTable(
+    'reactions',
+    {
+        id: uuid('id').defaultRandom().primaryKey(),
+        targetType: reactionTargetTypeEnum('target_type').notNull(),
+        commentId: uuid('comment_id').references(() => comments.id, { onDelete: 'cascade' }),
+        phraseId: uuid('phrase_id').references(() => phrases.id, { onDelete: 'cascade' }),
+        // Puede reaccionar un usuario logueado (userId) o un visitante anónimo (voterHash / cookie)
+        userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),
+        voterHash: text('voter_hash'),
+        type: reactionTypeEnum('type').notNull(),
+        createdAt: timestamp('created_at').notNull().defaultNow(),
+    },
+    (table) => [
+        uniqueIndex('reactions_comment_user_unique').on(table.commentId, table.userId),
+        uniqueIndex('reactions_comment_hash_unique').on(table.commentId, table.voterHash),
+        uniqueIndex('reactions_phrase_user_unique').on(table.phraseId, table.userId),
+        uniqueIndex('reactions_phrase_hash_unique').on(table.phraseId, table.voterHash),
+        index('reactions_comment_idx').on(table.commentId),
+        index('reactions_phrase_idx').on(table.phraseId),
+    ],
 );
 
 export const phraseCountryContributions = pgTable(
@@ -208,6 +245,7 @@ export const userRelations = relations(user, ({ many }) => ({
     phrases: many(phrases),
     comments: many(comments),
     votes: many(votes),
+    reactions: many(reactions),
     countryContributions: many(phraseCountryContributions),
 }));
 
@@ -218,6 +256,7 @@ export const phrasesRelations = relations(phrases, ({ one, many }) => ({
     }),
     votes: many(votes),
     comments: many(comments),
+    reactions: many(reactions),
     countryContributions: many(phraseCountryContributions),
 }));
 
@@ -232,13 +271,29 @@ export const votesRelations = relations(votes, ({ one }) => ({
     }),
 }));
 
-export const commentsRelations = relations(comments, ({ one }) => ({
+export const commentsRelations = relations(comments, ({ one, many }) => ({
     phrase: one(phrases, {
         fields: [comments.phraseId],
         references: [phrases.id],
     }),
     author: one(user, {
         fields: [comments.authorId],
+        references: [user.id],
+    }),
+    reactions: many(reactions),
+}));
+
+export const reactionsRelations = relations(reactions, ({ one }) => ({
+    comment: one(comments, {
+        fields: [reactions.commentId],
+        references: [comments.id],
+    }),
+    phrase: one(phrases, {
+        fields: [reactions.phraseId],
+        references: [phrases.id],
+    }),
+    user: one(user, {
+        fields: [reactions.userId],
         references: [user.id],
     }),
 }));

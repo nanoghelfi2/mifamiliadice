@@ -7,6 +7,12 @@ import { getSession } from '@/lib/auth';
 import { getReadOnlyVoterIdentity } from '@/lib/voter';
 import { normalizePhraseText } from '@/modules/create-phrase/application/create-phrase.schema';
 import type { VoteType } from '@/modules/phrases/actions/votes.actions';
+import {
+    normalizeReactionCounts,
+    type ReactionCounts,
+    type ReactionType,
+} from '@/modules/reactions/domain/reaction-types';
+import { getUserReactionsMap } from '@/modules/reactions/queries/reactions.queries';
 
 export const PHRASES_PAGE_SIZE = 12;
 
@@ -49,6 +55,8 @@ export interface PhraseCommentItem {
     authorId: string | null;
     authorName: string | null;
     isAuthor: boolean;
+    reactionCounts: ReactionCounts;
+    userReaction: ReactionType | null;
 }
 
 export interface PhraseDetailResult {
@@ -208,6 +216,7 @@ export const getPhraseDetailBySlug = cache(
                 authorId: comments.authorId,
                 authorName: user.name,
                 authorNickname: comments.authorNickname,
+                reactionCounts: comments.reactionCounts,
             })
             .from(comments)
             .leftJoin(user, eq(comments.authorId, user.id))
@@ -216,6 +225,11 @@ export const getPhraseDetailBySlug = cache(
         getUserVotesMap([phrase.id]),
         getSession(),
     ]);
+
+    const reactionsMap = await getUserReactionsMap(
+        'comment',
+        rawComments.map((comment) => comment.id),
+    );
 
     let userContributedCountry: string | null = null;
     if (session?.user?.id) {
@@ -240,6 +254,8 @@ export const getPhraseDetailBySlug = cache(
         authorId: comment.authorId,
         authorName: comment.authorName ?? comment.authorNickname ?? null,
         isAuthor: Boolean(phrase.authorId && comment.authorId === phrase.authorId),
+        reactionCounts: normalizeReactionCounts(comment.reactionCounts),
+        userReaction: reactionsMap.get(comment.id) ?? null,
     }));
 
     const { authorNickname: phraseAuthorNickname, ...phraseData } = phrase;

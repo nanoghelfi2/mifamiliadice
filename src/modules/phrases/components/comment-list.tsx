@@ -7,6 +7,7 @@ import { DeleteCommentButton } from '@/modules/admin/components/delete-comment-b
 import { ReportButton } from '@/modules/phrases/components/report-button';
 import { formatRelativeDate } from '@/modules/phrases/domain/phrase-formatters';
 import type { PhraseCommentItem } from '@/modules/phrases/queries/phrases.queries';
+import { ReactionBar } from '@/modules/reactions/components/reaction-bar';
 
 interface CommentListProps {
     comments: PhraseCommentItem[];
@@ -80,7 +81,14 @@ export function CommentList({
                                 {comment.content}
                             </p>
 
-                            <div className="flex justify-end">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <ReactionBar
+                                    targetType="comment"
+                                    targetId={comment.id}
+                                    slug={slug}
+                                    initialCounts={comment.reactionCounts}
+                                    initialUserReaction={comment.userReaction}
+                                />
                                 <ReportButton
                                     targetType="comment"
                                     targetId={comment.id}

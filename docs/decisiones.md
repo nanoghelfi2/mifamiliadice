@@ -129,3 +129,8 @@ Formato: fecha, decisión y motivo. Para cambiar una decisión, agregar una nuev
 - **Implementación**: el host de las imágenes Open Graph (pie de `src/app/opengraph-image.tsx` y `src/app/frase/[slug]/opengraph-image.tsx`) se obtiene de `getSiteUrl()` en lugar de estar escrito a mano.
 - **Motivo**: evitar mostrar en las vistas previas un dominio (`mifamiliadice.com`) que no está contratado. Un dominio pago se configurará después con `NEXT_PUBLIC_APP_URL` en Vercel.
 
+## 2026-12-15: Sistema de reacciones abstracto (1 reacción exclusiva por elemento)
+
+- **Decisión**: implementar un módulo dedicado `src/modules/reactions/` con los tipos `love` ("Me encanta"), `funny` ("Me divierte") y `nostalgia` ("Nostalgia") renderizados con `Twemoji`. Cada usuario o visitante anónimo (usando `src/lib/voter.ts` y la cookie `mfd_voter_id`) puede dejar una sola reacción por elemento, con toggle y cambio de opción, igual que en los votos. Los contadores desnormalizados se guardan en `jsonb` (`reaction_counts`) y la tabla `reactions` usa `target_type` (`comment` | `phrase`) con FKs explícitas (`comment_id`, `phrase_id`).
+- **Motivo**: reutilizar la misma infraestructura de identidad y carga en lote de los votos sin fricción de login, empezar aplicándolo a comentarios y dejar el esquema y los componentes listos para extenderlo a frases y sumar nuevos tipos de reacción sin duplicar lógica.
+

@@ -8,7 +8,7 @@ Estado actual de la primera versión. Actualizar este archivo al cerrar cada blo
 - Inicio de sesión con Google o con código enviado por email (sin registro separado).
 - Aportar una frase (con o sin login; sin sesión se publica como `Anónimo`): frase, significado, ejemplo opcional, país obligatorio, quién lo decía opcional y comentario inicial opcional (ver [negocio.md](negocio.md)).
 - Votar una frase (sin login).
-- Comentar una frase (con o sin login; sin sesión permite elegir un apodo opcional o quedar como `Anónimo`).
+- Comentar una frase (con o sin login; sin sesión permite elegir un apodo opcional o quedar como `Anónimo`) y reaccionar a comentarios (`Me encanta`, `Me divierte`, `Nostalgia`, sin login).
 - Sumar ubicaciones a una frase existente (requiere login).
 - SEO técnico y Open Graph dinámico por frase (metadatos, tarjetas OG con `next/og`, canonicals, JSON-LD, `robots.txt` y `sitemap.xml`).
 - Panel de administración (`/admin`, solo para `role = 'admin'`) con moderación de frases `pending`, gestión de reportes de usuarios, métricas de Neon y Vercel Analytics.
@@ -28,4 +28,4 @@ Ver [decisiones.md](decisiones.md).
 
 ## Próximo paso
 
-Aplicar las migraciones pendientes en `comments` (`author_id` nullable y `author_nickname`) en la base de datos y hacer pruebas de extremo a extremo del flujo completo del MVP.
+Hacer pruebas de extremo a extremo del flujo completo del MVP, incluidas las reacciones en comentarios (la tabla `reactions` y `comments.reaction_counts` ya están aplicadas en la base con `npm run db:push`).
