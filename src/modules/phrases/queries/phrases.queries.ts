@@ -15,7 +15,7 @@ import {
 } from '@/modules/reactions/domain/reaction-types';
 import { getUserReactionsMap } from '@/modules/reactions/queries/reactions.queries';
 
-export const PHRASES_PAGE_SIZE = 12;
+export const PHRASES_PAGE_SIZE = 30;
 
 export type { PhraseSortOption };
 

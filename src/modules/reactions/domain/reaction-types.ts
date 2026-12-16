@@ -42,7 +42,7 @@ export const REACTION_OPTIONS: readonly ReactionOption[] = [
     },
     {
         type: 'surprised',
-        label: 'Sorprendido',
+        label: 'Me sorprende',
         emoji: '😮',
         activeClassName:
             'border-orange-500/40 bg-orange-500/10 text-orange-600 hover:border-orange-500/60 hover:bg-orange-500/15 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-400',

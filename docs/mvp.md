@@ -4,7 +4,7 @@ Estado actual de la primera versión. Actualizar este archivo al cerrar cada blo
 
 ## Alcance del MVP (propuesta, por confirmar)
 
-- Página principal con listado paginado rastreable (`?pagina=N`, 12 frases por tanda + scroll infinito) y búsqueda/filtros de frases.
+- Página principal con listado paginado rastreable (`?pagina=N`, 30 frases por tanda + scroll infinito) y búsqueda/filtros de frases.
 - Inicio de sesión con Google o con código enviado por email (sin registro separado).
 - Aportar una frase (con o sin login; sin sesión se publica como `Anónimo`): frase, significado, ejemplo opcional, país obligatorio, quién lo decía opcional y comentario inicial opcional (ver [negocio.md](negocio.md)).
 - Reaccionar a una frase (`Me encanta`, `Me divierte`, `Sorprendido`, sin login; reemplaza los botones de voto migrando el histórico).
