@@ -1,8 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 
+import { useSession } from '@/lib/auth-client';
+import { usernameSchema } from '@/modules/auth/domain/username';
 import {
     createPhraseAction,
     findSimilarPhrasesAction,
@@ -22,9 +25,15 @@ export interface CreatePhraseFormValues {
     familyTags: FamilyTag[];
     initialComment: string;
     nickname: string;
+    username: string;
 }
 
 export type CreatePhraseFormErrors = Partial<Record<keyof CreatePhraseFormValues, string>>;
+
+interface UseCreatePhraseFormOptions {
+    isAuthenticated: boolean;
+    initialUsername: string;
+}
 
 const INITIAL_VALUES: CreatePhraseFormValues = {
     text: '',
@@ -34,11 +43,14 @@ const INITIAL_VALUES: CreatePhraseFormValues = {
     familyTags: [],
     initialComment: '',
     nickname: '',
+    username: '',
 };
 
 const DRAFT_STORAGE_KEY = 'mfd_create_phrase_draft_v1';
 
-function isEmptyValues(values: CreatePhraseFormValues): boolean {
+type CreatePhraseDraft = Omit<CreatePhraseFormValues, 'username'>;
+
+function isEmptyDraft(values: CreatePhraseFormValues): boolean {
     return (
         values.text === '' &&
         values.meaning === '' &&
@@ -50,18 +62,18 @@ function isEmptyValues(values: CreatePhraseFormValues): boolean {
     );
 }
 
-function readDraftFromStorage(): CreatePhraseFormValues | null {
+function readDraftFromStorage(): CreatePhraseDraft | null {
     try {
         const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
         if (!raw) return null;
-        const parsed = JSON.parse(raw) as Partial<CreatePhraseFormValues>;
+        const parsed = JSON.parse(raw) as Partial<CreatePhraseDraft>;
         return {
             text: typeof parsed.text === 'string' ? parsed.text : '',
             meaning: typeof parsed.meaning === 'string' ? parsed.meaning : '',
             example: typeof parsed.example === 'string' ? parsed.example : '',
             country: typeof parsed.country === 'string' ? parsed.country : '',
             familyTags: Array.isArray(parsed.familyTags)
-                ? (parsed.familyTags.filter((tag): tag is FamilyTag => typeof tag === 'string'))
+                ? parsed.familyTags.filter((tag): tag is FamilyTag => typeof tag === 'string')
                 : [],
             initialComment:
                 typeof parsed.initialComment === 'string' ? parsed.initialComment : '',
@@ -72,8 +84,16 @@ function readDraftFromStorage(): CreatePhraseFormValues | null {
     }
 }
 
-export function useCreatePhraseForm() {
-    const [values, setValues] = useState<CreatePhraseFormValues>(INITIAL_VALUES);
+export function useCreatePhraseForm({
+    isAuthenticated,
+    initialUsername,
+}: UseCreatePhraseFormOptions) {
+    const router = useRouter();
+    const { refetch } = useSession();
+    const [values, setValues] = useState<CreatePhraseFormValues>({
+        ...INITIAL_VALUES,
+        username: initialUsername,
+    });
     const [hasHydratedDraft, setHasHydratedDraft] = useState(false);
     const [errors, setErrors] = useState<CreatePhraseFormErrors>({});
     const [serverError, setServerError] = useState<string | null>(null);
@@ -84,7 +104,7 @@ export function useCreatePhraseForm() {
     useEffect(() => {
         const savedDraft = readDraftFromStorage();
         if (savedDraft) {
-            setValues(savedDraft);
+            setValues((prev) => ({ ...savedDraft, username: prev.username }));
         }
         setHasHydratedDraft(true);
     }, []);
@@ -92,10 +112,19 @@ export function useCreatePhraseForm() {
     useEffect(() => {
         if (!hasHydratedDraft) return;
         try {
-            if (isEmptyValues(values)) {
+            if (isEmptyDraft(values)) {
                 window.localStorage.removeItem(DRAFT_STORAGE_KEY);
             } else {
-                window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(values));
+                const draft: CreatePhraseDraft = {
+                    text: values.text,
+                    meaning: values.meaning,
+                    example: values.example,
+                    country: values.country,
+                    familyTags: values.familyTags,
+                    initialComment: values.initialComment,
+                    nickname: values.nickname,
+                };
+                window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
             }
         } catch {
             // Ignorar si localStorage no está disponible (modo privado/cuota).
@@ -149,15 +178,28 @@ export function useCreatePhraseForm() {
         event.preventDefault();
 
         const result = createPhraseSchema.safeParse(values);
+        const fieldErrors: CreatePhraseFormErrors = {};
 
         if (!result.success) {
-            const fieldErrors: CreatePhraseFormErrors = {};
             for (const issue of result.error.issues) {
                 const fieldName = issue.path[0] as keyof CreatePhraseFormValues | undefined;
                 if (fieldName && !fieldErrors[fieldName]) {
                     fieldErrors[fieldName] = issue.message;
                 }
             }
+        }
+
+        const trimmedUsername = values.username.trim();
+        const usernameChanged = isAuthenticated && trimmedUsername !== initialUsername.trim();
+
+        if (usernameChanged) {
+            const usernameResult = usernameSchema.safeParse(values.username);
+            if (!usernameResult.success) {
+                fieldErrors.username = usernameResult.error.issues[0]?.message ?? 'Nombre inválido.';
+            }
+        }
+
+        if (!result.success || Object.keys(fieldErrors).length > 0) {
             setErrors(fieldErrors);
             setServerError(null);
             setSubmittedPhrase(null);
@@ -180,8 +222,16 @@ export function useCreatePhraseForm() {
                 return;
             }
 
+            if (usernameChanged) {
+                await refetch();
+                router.refresh();
+            }
+
             setSubmittedPhrase(response.phrase);
-            setValues(INITIAL_VALUES);
+            setValues({
+                ...INITIAL_VALUES,
+                username: isAuthenticated ? trimmedUsername : '',
+            });
             setSimilarPhrases([]);
             try {
                 window.localStorage.removeItem(DRAFT_STORAGE_KEY);

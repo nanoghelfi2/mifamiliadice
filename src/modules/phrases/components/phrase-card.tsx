@@ -80,10 +80,9 @@ export function PhraseCard({ phrase, isAdmin = false }: PhraseCardProps) {
                     phraseId={phrase.id}
                     slug={phrase.slug}
                     text={phrase.text}
-                    saidAtHomeCount={phrase.saidAtHomeCount}
-                    neverHeardCount={phrase.neverHeardCount}
+                    reactionCounts={phrase.reactionCounts}
                     commentsCount={phrase.commentsCount}
-                    initialUserVote={phrase.userVote}
+                    initialUserReaction={phrase.userReaction}
                 />
                 {isAdmin && (
                     <div className="flex items-center gap-1.5">

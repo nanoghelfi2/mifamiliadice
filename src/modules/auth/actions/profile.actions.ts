@@ -2,20 +2,11 @@
 
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
 
 import { db } from '@/db';
 import { user } from '@/db/schema';
 import { getSession } from '@/lib/auth';
-
-const USERNAME_MIN_LENGTH = 2;
-const USERNAME_MAX_LENGTH = 30;
-
-const updateUsernameSchema = z
-    .string()
-    .trim()
-    .min(USERNAME_MIN_LENGTH, `El nombre debe tener al menos ${USERNAME_MIN_LENGTH} caracteres.`)
-    .max(USERNAME_MAX_LENGTH, `El nombre no puede superar los ${USERNAME_MAX_LENGTH} caracteres.`);
+import { usernameSchema } from '@/modules/auth/domain/username';
 
 export type UpdateUsernameActionResult =
     | { ok: true; name: string }
@@ -31,7 +22,7 @@ export async function updateUsernameAction(rawName: string): Promise<UpdateUsern
         };
     }
 
-    const parsed = updateUsernameSchema.safeParse(rawName);
+    const parsed = usernameSchema.safeParse(rawName);
     if (!parsed.success) {
         return {
             ok: false,

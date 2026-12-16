@@ -131,6 +131,11 @@ Formato: fecha, decisión y motivo. Para cambiar una decisión, agregar una nuev
 
 ## 2026-12-15: Sistema de reacciones abstracto (1 reacción exclusiva por elemento)
 
-- **Decisión**: implementar un módulo dedicado `src/modules/reactions/` con los tipos `love` ("Me encanta"), `funny` ("Me divierte") y `nostalgia` ("Nostalgia") renderizados con `Twemoji`. Cada usuario o visitante anónimo (usando `src/lib/voter.ts` y la cookie `mfd_voter_id`) puede dejar una sola reacción por elemento, con toggle y cambio de opción, igual que en los votos. Los contadores desnormalizados se guardan en `jsonb` (`reaction_counts`) y la tabla `reactions` usa `target_type` (`comment` | `phrase`) con FKs explícitas (`comment_id`, `phrase_id`).
+- **Decisión**: implementar un módulo dedicado `src/modules/reactions/` con los tipos `love` ("Me encanta"), `funny` ("Me divierte"), `surprised` ("Sorprendido") y `nostalgia` ("Nostalgia", oculta en el frontend por ahora para uso futuro) renderizados con `Twemoji`. Cada usuario o visitante anónimo (usando `src/lib/voter.ts` y la cookie `mfd_voter_id`) puede dejar una sola reacción por elemento, con toggle y cambio de opción, igual que en los votos. Los contadores desnormalizados se guardan en `jsonb` (`reaction_counts`) y la tabla `reactions` usa `target_type` (`comment` | `phrase`) con FKs explícitas (`comment_id`, `phrase_id`).
 - **Motivo**: reutilizar la misma infraestructura de identidad y carga en lote de los votos sin fricción de login, empezar aplicándolo a comentarios y dejar el esquema y los componentes listos para extenderlo a frases y sumar nuevos tipos de reacción sin duplicar lógica.
+
+## 2026-12-16: Reacciones en frases en reemplazo de votos
+
+- **Decisión**: reemplazar los botones de voto (`En mi casa se dice` / `Nunca lo escuché`) en las tarjetas y detalle de frases por `ReactionBar` (`Me encanta`, `Me divierte`, `Sorprendido`), conservando la tabla `votes` y `votes.actions.ts` sin eliminarlos. Los votos históricos se migran a `reactions` (`said_at_home` -> `love`, `never_heard` -> `surprised`) y el ordenamiento `populares` pasa a ordenarse por el total de reacciones en `phrases.reaction_counts`.
+- **Motivo**: unificar la forma de interactuar en comentarios y frases sin perder el histórico de participación acumulado en los votos.
 

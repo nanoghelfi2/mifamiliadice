@@ -86,10 +86,9 @@ export function PhraseDetailCard({
                     phraseId={phrase.id}
                     slug={phrase.slug}
                     text={phrase.text}
-                    saidAtHomeCount={phrase.saidAtHomeCount}
-                    neverHeardCount={phrase.neverHeardCount}
+                    reactionCounts={phrase.reactionCounts}
                     commentsCount={phrase.commentsCount}
-                    initialUserVote={phrase.userVote}
+                    initialUserReaction={phrase.userReaction}
                     showCommentsLink={false}
                 />
                 {isAdmin && (

@@ -38,9 +38,11 @@ export interface PhraseCardItem {
     saidAtHomeCount: number;
     neverHeardCount: number;
     commentsCount: number;
+    reactionCounts: ReactionCounts;
     createdAt: Date;
     authorName: string | null;
     userVote: VoteType | null;
+    userReaction: ReactionType | null;
 }
 
 export interface PhraseDetail extends PhraseCardItem {
@@ -133,9 +135,16 @@ export async function listPublishedPhrases(
         conditions.push(sql`${familyTag} = ANY(${phrases.familyTags})`);
     }
 
+    const totalReactionsSql = sql<number>`
+        COALESCE((${phrases.reactionCounts}->>'love')::int, 0) +
+        COALESCE((${phrases.reactionCounts}->>'funny')::int, 0) +
+        COALESCE((${phrases.reactionCounts}->>'surprised')::int, 0) +
+        COALESCE((${phrases.reactionCounts}->>'nostalgia')::int, 0)
+    `;
+
     const orderByClauses =
         sort === 'populares'
-            ? [desc(phrases.saidAtHomeCount), desc(phrases.createdAt)]
+            ? [desc(totalReactionsSql), desc(phrases.createdAt)]
             : sort === 'comentadas'
               ? [desc(phrases.commentsCount), desc(phrases.createdAt)]
               : [desc(phrases.createdAt)];
@@ -152,6 +161,7 @@ export async function listPublishedPhrases(
             saidAtHomeCount: phrases.saidAtHomeCount,
             neverHeardCount: phrases.neverHeardCount,
             commentsCount: phrases.commentsCount,
+            reactionCounts: phrases.reactionCounts,
             createdAt: phrases.createdAt,
             authorName: user.name,
             authorNickname: phrases.authorNickname,
@@ -163,12 +173,18 @@ export async function listPublishedPhrases(
         .limit(limit)
         .offset(offset);
 
-    const votesMap = await getUserVotesMap(rows.map((row) => row.id));
+    const phraseIds = rows.map((row) => row.id);
+    const [votesMap, reactionsMap] = await Promise.all([
+        getUserVotesMap(phraseIds),
+        getUserReactionsMap('phrase', phraseIds),
+    ]);
 
     return rows.map(({ authorNickname, ...row }) => ({
         ...row,
+        reactionCounts: normalizeReactionCounts(row.reactionCounts),
         authorName: row.authorName ?? authorNickname ?? null,
         userVote: votesMap.get(row.id) ?? null,
+        userReaction: reactionsMap.get(row.id) ?? null,
     }));
 }
 
@@ -186,6 +202,7 @@ export const getPhraseDetailBySlug = cache(
             saidAtHomeCount: phrases.saidAtHomeCount,
             neverHeardCount: phrases.neverHeardCount,
             commentsCount: phrases.commentsCount,
+            reactionCounts: phrases.reactionCounts,
             createdAt: phrases.createdAt,
             authorId: phrases.authorId,
             authorName: user.name,
@@ -207,7 +224,7 @@ export const getPhraseDetailBySlug = cache(
         ? sql`CASE WHEN ${comments.authorId} = ${phrase.authorId} THEN ${comments.createdAt} END ASC`
         : sql`1`;
 
-    const [rawComments, votesMap, session] = await Promise.all([
+    const [rawComments, votesMap, phraseReactionsMap, session] = await Promise.all([
         db
             .select({
                 id: comments.id,
@@ -223,6 +240,7 @@ export const getPhraseDetailBySlug = cache(
             .where(eq(comments.phraseId, phrase.id))
             .orderBy(authorOrder, authorCreatedAtAsc, desc(comments.createdAt)),
         getUserVotesMap([phrase.id]),
+        getUserReactionsMap('phrase', [phrase.id]),
         getSession(),
     ]);
 
@@ -263,8 +281,10 @@ export const getPhraseDetailBySlug = cache(
     return {
         phrase: {
             ...phraseData,
+            reactionCounts: normalizeReactionCounts(phraseData.reactionCounts),
             authorName: phraseData.authorName ?? phraseAuthorNickname ?? null,
             userVote: votesMap.get(phrase.id) ?? null,
+            userReaction: phraseReactionsMap.get(phrase.id) ?? null,
             userContributedCountry,
         },
         comments: phraseComments,
@@ -369,6 +389,13 @@ export interface PhraseLinkSummary {
  * Lectura pública sin sesión ni votos (no usa cookies), apta para rutas estáticas como /llms.txt.
  */
 export async function listTopPublishedPhraseLinks(limit = 20): Promise<PhraseLinkSummary[]> {
+    const totalReactionsSql = sql<number>`
+        COALESCE((${phrases.reactionCounts}->>'love')::int, 0) +
+        COALESCE((${phrases.reactionCounts}->>'funny')::int, 0) +
+        COALESCE((${phrases.reactionCounts}->>'surprised')::int, 0) +
+        COALESCE((${phrases.reactionCounts}->>'nostalgia')::int, 0)
+    `;
+
     return db
         .select({
             slug: phrases.slug,
@@ -377,6 +404,6 @@ export async function listTopPublishedPhraseLinks(limit = 20): Promise<PhraseLin
         })
         .from(phrases)
         .where(eq(phrases.status, 'published'))
-        .orderBy(desc(phrases.saidAtHomeCount), desc(phrases.createdAt))
+        .orderBy(desc(totalReactionsSql), desc(phrases.createdAt))
         .limit(limit);
 }

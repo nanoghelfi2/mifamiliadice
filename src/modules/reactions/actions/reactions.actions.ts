@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { db } from '@/db';
-import { comments, reactions } from '@/db/schema';
+import { comments, phrases, reactions } from '@/db/schema';
 import { getOrCreateVoterIdentity } from '@/lib/voter';
 import {
     normalizeReactionCounts,
@@ -50,13 +50,6 @@ export async function toggleReactionAction(input: {
 
     const { targetType, targetId, slug, type } = parsed.data;
 
-    if (targetType !== 'comment') {
-        return {
-            ok: false,
-            error: 'Las reacciones todavía no están habilitadas para este elemento.',
-        };
-    }
-
     try {
         const voter = await getOrCreateVoterIdentity();
 
@@ -64,6 +57,8 @@ export async function toggleReactionAction(input: {
             voter.kind === 'user'
                 ? eq(reactions.userId, voter.userId)
                 : eq(reactions.voterHash, voter.voterHash);
+
+        const targetColumn = targetType === 'comment' ? reactions.commentId : reactions.phraseId;
 
         const [existingReaction] = await db
             .select({
@@ -73,8 +68,8 @@ export async function toggleReactionAction(input: {
             .from(reactions)
             .where(
                 and(
-                    eq(reactions.targetType, 'comment'),
-                    eq(reactions.commentId, targetId),
+                    eq(reactions.targetType, targetType),
+                    eq(targetColumn, targetId),
                     voterCondition,
                 ),
             )
@@ -84,14 +79,15 @@ export async function toggleReactionAction(input: {
         const deltas: ReactionCounts = {
             love: 0,
             funny: 0,
+            surprised: 0,
             nostalgia: 0,
         };
 
         if (!existingReaction) {
             await db.insert(reactions).values({
-                targetType: 'comment',
-                commentId: targetId,
-                phraseId: null,
+                targetType,
+                commentId: targetType === 'comment' ? targetId : null,
+                phraseId: targetType === 'phrase' ? targetId : null,
                 userId: voter.kind === 'user' ? voter.userId : null,
                 voterHash: voter.kind === 'anonymous' ? voter.voterHash : null,
                 type,
@@ -111,33 +107,63 @@ export async function toggleReactionAction(input: {
             deltas[type] = 1;
         }
 
-        const [updatedComment] = await db
-            .update(comments)
-            .set({
-                reactionCounts: sql<ReactionCounts>`jsonb_build_object(
-                    'love', GREATEST(COALESCE((${comments.reactionCounts}->>'love')::int, 0) + ${deltas.love}, 0),
-                    'funny', GREATEST(COALESCE((${comments.reactionCounts}->>'funny')::int, 0) + ${deltas.funny}, 0),
-                    'nostalgia', GREATEST(COALESCE((${comments.reactionCounts}->>'nostalgia')::int, 0) + ${deltas.nostalgia}, 0)
-                )`,
-            })
-            .where(eq(comments.id, targetId))
-            .returning({
-                reactionCounts: comments.reactionCounts,
-            });
+        let updatedCounts: ReactionCounts | null = null;
 
-        if (!updatedComment) {
+        if (targetType === 'comment') {
+            const [updatedComment] = await db
+                .update(comments)
+                .set({
+                    reactionCounts: sql<ReactionCounts>`jsonb_build_object(
+                        'love', GREATEST(COALESCE((${comments.reactionCounts}->>'love')::int, 0) + ${deltas.love}, 0),
+                        'funny', GREATEST(COALESCE((${comments.reactionCounts}->>'funny')::int, 0) + ${deltas.funny}, 0),
+                        'surprised', GREATEST(COALESCE((${comments.reactionCounts}->>'surprised')::int, 0) + ${deltas.surprised}, 0),
+                        'nostalgia', GREATEST(COALESCE((${comments.reactionCounts}->>'nostalgia')::int, 0) + ${deltas.nostalgia}, 0)
+                    )`,
+                })
+                .where(eq(comments.id, targetId))
+                .returning({
+                    reactionCounts: comments.reactionCounts,
+                });
+
+            updatedCounts = updatedComment ? updatedComment.reactionCounts : null;
+        } else {
+            const [updatedPhrase] = await db
+                .update(phrases)
+                .set({
+                    reactionCounts: sql<ReactionCounts>`jsonb_build_object(
+                        'love', GREATEST(COALESCE((${phrases.reactionCounts}->>'love')::int, 0) + ${deltas.love}, 0),
+                        'funny', GREATEST(COALESCE((${phrases.reactionCounts}->>'funny')::int, 0) + ${deltas.funny}, 0),
+                        'surprised', GREATEST(COALESCE((${phrases.reactionCounts}->>'surprised')::int, 0) + ${deltas.surprised}, 0),
+                        'nostalgia', GREATEST(COALESCE((${phrases.reactionCounts}->>'nostalgia')::int, 0) + ${deltas.nostalgia}, 0)
+                    )`,
+                })
+                .where(eq(phrases.id, targetId))
+                .returning({
+                    reactionCounts: phrases.reactionCounts,
+                });
+
+            updatedCounts = updatedPhrase ? updatedPhrase.reactionCounts : null;
+        }
+
+        if (!updatedCounts) {
             return {
                 ok: false,
-                error: 'No encontramos el comentario.',
+                error:
+                    targetType === 'comment'
+                        ? 'No encontramos el comentario.'
+                        : 'No encontramos la frase.',
             };
         }
 
+        if (targetType === 'phrase') {
+            revalidatePath('/');
+        }
         revalidatePath(`/frase/${slug}`);
 
         return {
             ok: true,
             userReaction: nextUserReaction,
-            reactionCounts: normalizeReactionCounts(updatedComment.reactionCounts),
+            reactionCounts: normalizeReactionCounts(updatedCounts),
         };
     } catch {
         return {

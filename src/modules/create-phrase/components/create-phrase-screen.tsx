@@ -6,9 +6,13 @@ import { CreatePhraseForm } from '@/modules/create-phrase/components/create-phra
 
 export interface CreatePhraseScreenProps {
     isAuthenticated: boolean;
+    initialUsername: string;
 }
 
-export function CreatePhraseScreen({ isAuthenticated }: CreatePhraseScreenProps) {
+export function CreatePhraseScreen({
+    isAuthenticated,
+    initialUsername,
+}: CreatePhraseScreenProps) {
     return (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-4">
             <div className="flex flex-col gap-3">
@@ -32,7 +36,10 @@ export function CreatePhraseScreen({ isAuthenticated }: CreatePhraseScreenProps)
 
             <Card>
                 <CardContent className="p-4 sm:p-6">
-                    <CreatePhraseForm isAuthenticated={isAuthenticated} />
+                    <CreatePhraseForm
+                        isAuthenticated={isAuthenticated}
+                        initialUsername={initialUsername}
+                    />
                 </CardContent>
             </Card>
         </section>

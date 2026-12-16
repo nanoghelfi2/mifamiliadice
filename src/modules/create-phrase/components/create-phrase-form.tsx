@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { LoginPanel } from '@/modules/auth/components/login-panel';
+import { USERNAME_MAX_LENGTH } from '@/modules/auth/domain/username';
 import {
     COUNTRY_OPTIONS,
     FAMILY_TAG_OPTIONS,
@@ -31,9 +32,10 @@ const FAMILY_TAG_CHIP_ITEMS = FAMILY_TAG_OPTIONS.map((tag) => ({
 
 interface CreatePhraseFormProps {
     isAuthenticated: boolean;
+    initialUsername: string;
 }
 
-export function CreatePhraseForm({ isAuthenticated }: CreatePhraseFormProps) {
+export function CreatePhraseForm({ isAuthenticated, initialUsername }: CreatePhraseFormProps) {
     const {
         values,
         errors,
@@ -44,7 +46,7 @@ export function CreatePhraseForm({ isAuthenticated }: CreatePhraseFormProps) {
         updateField,
         handleSubmit,
         dismissSuccess,
-    } = useCreatePhraseForm();
+    } = useCreatePhraseForm({ isAuthenticated, initialUsername });
 
     return (
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
@@ -94,7 +96,32 @@ export function CreatePhraseForm({ isAuthenticated }: CreatePhraseFormProps) {
                 </div>
             )}
 
-            {!isAuthenticated && (
+            {isAuthenticated ? (
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="phrase-username">Nombre de usuario</Label>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                            {values.username.length}/{USERNAME_MAX_LENGTH}
+                        </span>
+                    </div>
+                    <Input
+                        id="phrase-username"
+                        name="username"
+                        value={values.username}
+                        onChange={(event) => updateField('username', event.target.value)}
+                        maxLength={USERNAME_MAX_LENGTH}
+                        placeholder="Tu nombre de usuario"
+                        aria-invalid={Boolean(errors.username)}
+                        className={cn(errors.username && 'border-destructive')}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        Si lo editás, se actualizará tu nombre de usuario al publicar.
+                    </p>
+                    {errors.username && (
+                        <p className="text-xs text-destructive">{errors.username}</p>
+                    )}
+                </div>
+            ) : (
                 <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
                         <Label htmlFor="phrase-nickname">

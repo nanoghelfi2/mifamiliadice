@@ -10,6 +10,7 @@ import { comments, phrases } from '@/db/schema';
 import { getSession } from '@/lib/auth';
 import { scheduleIndexNowNotification } from '@/lib/indexnow';
 import { getSiteUrl } from '@/lib/site-url';
+import { updateUsernameAction } from '@/modules/auth/actions/profile.actions';
 import {
     createPhraseSchema,
     normalizePhraseText,
@@ -88,7 +89,8 @@ export async function createPhraseAction(
         };
     }
 
-    const { text, meaning, example, country, familyTags, initialComment, nickname } = parsed.data;
+    const { text, meaning, example, country, familyTags, initialComment, nickname, username } =
+        parsed.data;
     const trimmedComment = initialComment.trim();
     const hasInitialComment = trimmedComment.length > 0;
     const authorNickname = authorId ? null : nickname.trim() || null;
@@ -96,6 +98,21 @@ export async function createPhraseAction(
 
     try {
         if (authorId) {
+            const currentUsername = (session?.user?.name ?? '').trim();
+            const nextUsername = username.trim();
+
+            if (nextUsername !== currentUsername) {
+                const updateResult = await updateUsernameAction(nextUsername);
+
+                if (!updateResult.ok) {
+                    return {
+                        ok: false,
+                        error: updateResult.error,
+                        fieldErrors: { username: updateResult.error },
+                    };
+                }
+            }
+
             const [recentBurst, recentDaily] = await Promise.all([
                 countPhrasesSince(authorId, '5 minutes'),
                 countPhrasesSince(authorId, '24 hours'),

@@ -13,7 +13,10 @@ export async function Header() {
 
     return (
         <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur-sm pb-2">
-            <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
+            <p className="text-xs text-muted-foreground text-center hidden max-sm:block pt-1">
+                ¿Qué se dice solo en tu casa?
+            </p>
+            <div className="mx-auto flex max-w-4xl items-center justify-between px-4 pt-1">
                 <Link
                     href="/"
                     className="flex items-center gap-2.5 text-foreground transition-opacity duration-150 hover:opacity-80"
@@ -26,7 +29,7 @@ export async function Header() {
 
                 <nav className="flex items-center gap-1.5" aria-label="Acciones principales">
                     <div className="flex items-center gap-2">
-                        <p className="text-xs text-muted-foreground text-end">
+                        <p className="text-xs text-muted-foreground text-end max-sm:hidden">
                             ¿Qué se dice solo en tu casa?
                         </p>
                         <Link

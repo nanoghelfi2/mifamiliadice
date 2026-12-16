@@ -7,8 +7,8 @@ Estado actual de la primera versión. Actualizar este archivo al cerrar cada blo
 - Página principal con listado y búsqueda de frases.
 - Inicio de sesión con Google o con código enviado por email (sin registro separado).
 - Aportar una frase (con o sin login; sin sesión se publica como `Anónimo`): frase, significado, ejemplo opcional, país obligatorio, quién lo decía opcional y comentario inicial opcional (ver [negocio.md](negocio.md)).
-- Votar una frase (sin login).
-- Comentar una frase (con o sin login; sin sesión permite elegir un apodo opcional o quedar como `Anónimo`) y reaccionar a comentarios (`Me encanta`, `Me divierte`, `Nostalgia`, sin login).
+- Reaccionar a una frase (`Me encanta`, `Me divierte`, `Sorprendido`, sin login; reemplaza los botones de voto migrando el histórico).
+- Comentar una frase (con o sin login; sin sesión permite elegir un apodo opcional o quedar como `Anónimo`) y reaccionar a comentarios (`Me encanta`, `Me divierte`, `Sorprendido`, sin login).
 - Sumar ubicaciones a una frase existente (requiere login).
 - SEO técnico y Open Graph dinámico por frase (metadatos, tarjetas OG con `next/og`, canonicals, JSON-LD, `robots.txt` y `sitemap.xml`).
 - Panel de administración (`/admin`, solo para `role = 'admin'`) con moderación de frases `pending`, gestión de reportes de usuarios, métricas de Neon y Vercel Analytics.

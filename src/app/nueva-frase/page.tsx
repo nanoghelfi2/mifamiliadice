@@ -15,5 +15,10 @@ export const metadata: Metadata = {
 export default async function NewPhrasePage() {
     const session = await getSession();
 
-    return <CreatePhraseScreen isAuthenticated={Boolean(session)} />;
+    return (
+        <CreatePhraseScreen
+            isAuthenticated={Boolean(session)}
+            initialUsername={session?.user?.name ?? ''}
+        />
+    );
 }

@@ -34,7 +34,12 @@ export const reportStatusEnum = pgEnum('report_status', ['open', 'resolved', 'di
 
 export const reactionTargetTypeEnum = pgEnum('reaction_target_type', ['comment', 'phrase']);
 
-export const reactionTypeEnum = pgEnum('reaction_type', ['love', 'funny', 'nostalgia']);
+export const reactionTypeEnum = pgEnum('reaction_type', [
+    'love',
+    'funny',
+    'surprised',
+    'nostalgia',
+]);
 
 // ==========================================
 // BETTER AUTH TABLES
@@ -117,6 +122,10 @@ export const phrases = pgTable(
         saidAtHomeCount: integer('said_at_home_count').notNull().default(0),
         neverHeardCount: integer('never_heard_count').notNull().default(0),
         commentsCount: integer('comments_count').notNull().default(0),
+        reactionCounts: jsonb('reaction_counts')
+            .$type<ReactionCounts>()
+            .notNull()
+            .default(DEFAULT_REACTION_COUNTS),
 
         authorId: text('author_id').references(() => user.id, {
             onDelete: 'set null',

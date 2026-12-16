@@ -147,6 +147,7 @@ export const createPhraseSchema = z.object({
         )
         .optional()
         .default(''),
+    username: z.string().trim().optional().default(''),
 });
 
 export type CreatePhraseInput = z.infer<typeof createPhraseSchema>;

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { formatCompactCount } from '@/modules/phrases/domain/phrase-formatters';
 import { toggleReactionAction } from '@/modules/reactions/actions/reactions.actions';
 import {
-    REACTION_OPTIONS,
+    VISIBLE_REACTION_OPTIONS,
     type ReactionCounts,
     type ReactionTargetType,
     type ReactionType,
@@ -23,7 +23,7 @@ interface ReactionBarProps {
 }
 
 const reactionButtonClass =
-    'inline-flex h-8 items-center gap-1 rounded-full border border-border bg-secondary/40 px-2 text-sm font-medium text-muted-foreground transition-all duration-150 hover:border-foreground/20 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 cursor-pointer disabled:opacity-60';
+    'relative z-10 inline-flex h-8 items-center gap-1 rounded-full border border-border bg-secondary/40 px-2 text-sm font-medium text-muted-foreground transition-all duration-150 hover:border-foreground/20 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 cursor-pointer disabled:opacity-60';
 
 export function ReactionBar({
     targetType,
@@ -81,7 +81,7 @@ export function ReactionBar({
             aria-label="Reacciones"
             className={cn('flex flex-wrap items-center gap-1.5', className)}
         >
-            {REACTION_OPTIONS.map((option) => {
+            {VISIBLE_REACTION_OPTIONS.map((option) => {
                 const count = counts[option.type];
                 const isActive = userReaction === option.type;
 
@@ -96,7 +96,13 @@ export function ReactionBar({
                         aria-label={`${option.label}, ${count} ${count === 1 ? 'reacción' : 'reacciones'}`}
                         className={cn(reactionButtonClass, isActive && option.activeClassName)}
                     >
-                        <Twemoji emoji={option.emoji} className="size-4.5 shrink-0" />
+                        {option.nativeEmoji ? (
+                            <span className="shrink-0 text-lg leading-none" aria-hidden="true">
+                                {option.emoji}
+                            </span>
+                        ) : (
+                            <Twemoji emoji={option.emoji} className="size-4.5 shrink-0" />
+                        )}
                         {count > 0 && (
                             <span className="tabular-nums">{formatCompactCount(count)}</span>
                         )}
