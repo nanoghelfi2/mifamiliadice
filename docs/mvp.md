@@ -4,7 +4,7 @@ Estado actual de la primera versión. Actualizar este archivo al cerrar cada blo
 
 ## Alcance del MVP (propuesta, por confirmar)
 
-- Página principal con listado y búsqueda de frases.
+- Página principal con listado paginado rastreable (`?pagina=N`, 12 frases por tanda + scroll infinito) y búsqueda/filtros de frases.
 - Inicio de sesión con Google o con código enviado por email (sin registro separado).
 - Aportar una frase (con o sin login; sin sesión se publica como `Anónimo`): frase, significado, ejemplo opcional, país obligatorio, quién lo decía opcional y comentario inicial opcional (ver [negocio.md](negocio.md)).
 - Reaccionar a una frase (`Me encanta`, `Me divierte`, `Sorprendido`, sin login; reemplaza los botones de voto migrando el histórico).
@@ -28,4 +28,4 @@ Ver [decisiones.md](decisiones.md).
 
 ## Próximo paso
 
-Hacer pruebas de extremo a extremo del flujo completo del MVP, incluidas las reacciones en comentarios (la tabla `reactions` y `comments.reaction_counts` ya están aplicadas en la base con `npm run db:push`).
+Desplegar la paginación rastreable en `/` y hacer pruebas de extremo a extremo del flujo completo del MVP (incluidas reacciones en comentarios y la indexación/rastreo del listado paginado en Google Search Console).

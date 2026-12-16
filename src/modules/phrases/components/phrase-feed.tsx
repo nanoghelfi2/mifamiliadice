@@ -8,6 +8,7 @@ import type { PhraseCardItem, PhraseSortOption } from '@/modules/phrases/queries
 interface PhraseFeedProps {
     phrases: PhraseCardItem[];
     hasMore: boolean;
+    currentPage: number;
     filters: {
         query?: string;
         country?: string;
@@ -21,11 +22,12 @@ interface PhraseFeedProps {
 export function PhraseFeed({
     phrases,
     hasMore,
+    currentPage,
     filters,
     hasActiveFilters = false,
     isAdmin = false,
 }: PhraseFeedProps) {
-    const filterKey = JSON.stringify(filters);
+    const feedKey = JSON.stringify({ ...filters, currentPage });
 
     return (
         <div className="flex flex-col gap-4">
@@ -66,9 +68,10 @@ export function PhraseFeed({
                     </div>
                 ) : (
                     <PhraseListInfinite
-                        key={filterKey}
+                        key={feedKey}
                         initialPhrases={phrases}
                         initialHasMore={hasMore}
+                        initialPage={currentPage}
                         filters={filters}
                         isAdmin={isAdmin}
                     />

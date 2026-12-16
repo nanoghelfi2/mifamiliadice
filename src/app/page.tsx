@@ -1,64 +1,97 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 
 import { isCurrentUserAdmin } from '@/lib/admin';
 import { getSiteUrl } from '@/lib/site-url';
 import { serializeJsonLd } from '@/lib/structured-data';
 import { PhraseFeed } from '@/modules/phrases/components/phrase-feed';
 import {
-    listPublishedPhrases,
-    PHRASES_PAGE_SIZE,
-    type PhraseSortOption,
-} from '@/modules/phrases/queries/phrases.queries';
+    buildFeedHref,
+    parseFeedSearchParams,
+    type FeedRawSearchParams,
+} from '@/modules/phrases/domain/feed-pagination';
+import { getPublishedPhrasesPage } from '@/modules/phrases/queries/phrases.queries';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-    title: 'Mi Familia Dice | Frases y dichos de familia',
-    description:
-        'Descubrí qué significan los dichos y palabras que se usan en otras familias y compartí las frases que se dicen en tu casa.',
-    alternates: {
-        canonical: '/',
-    },
-};
+const HOME_TITLE = 'Mi Familia Dice | Frases y dichos de familia';
+const HOME_DESCRIPTION =
+    'Descubrí qué significan los dichos y palabras que se usan en otras familias y compartí las frases que se dicen en tu casa.';
 
 interface HomePageProps {
-    searchParams: Promise<{
-        q?: string;
-        pais?: string;
-        familiar?: string;
-        orden?: string;
-    }>;
+    searchParams: Promise<FeedRawSearchParams>;
 }
 
-function parseSort(value?: string): PhraseSortOption {
-    if (value === 'recientes' || value === 'comentadas') {
-        return value;
+export async function generateMetadata({ searchParams }: HomePageProps): Promise<Metadata> {
+    const params = await searchParams;
+    const {
+        query,
+        country,
+        familyTag,
+        sort,
+        page,
+        isValidPage,
+        hasActiveFilters,
+        hasFilterOrOrderParams,
+    } = parseFeedSearchParams(params);
+
+    if (!isValidPage) {
+        notFound();
     }
-    return 'populares';
+
+    if (!hasActiveFilters && page > 1) {
+        const { phrases } = await getPublishedPhrasesPage(query, country, familyTag, sort, page);
+        if (phrases.length === 0) {
+            notFound();
+        }
+    }
+
+    if (hasFilterOrOrderParams) {
+        return {
+            title: HOME_TITLE,
+            description: HOME_DESCRIPTION,
+            alternates: {
+                canonical: '/',
+            },
+            robots: {
+                index: false,
+                follow: true,
+            },
+        };
+    }
+
+    const canonical = buildFeedHref({}, page);
+    const title = page > 1 ? `${HOME_TITLE} - Página ${page}` : HOME_TITLE;
+
+    return {
+        title,
+        description: HOME_DESCRIPTION,
+        alternates: {
+            canonical,
+        },
+        openGraph: {
+            url: canonical,
+        },
+    };
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
     const params = await searchParams;
-    const query = params.q?.trim() || undefined;
-    const country = params.pais?.trim() || undefined;
-    const familyTag = params.familiar?.trim() || undefined;
-    const sort = parseSort(params.orden);
+    const { query, country, familyTag, sort, page, isValidPage, hasActiveFilters } =
+        parseFeedSearchParams(params);
 
-    const [rows, isAdmin] = await Promise.all([
-        listPublishedPhrases({
-            query,
-            country,
-            familyTag,
-            sort,
-            limit: PHRASES_PAGE_SIZE + 1,
-            offset: 0,
-        }),
+    if (!isValidPage) {
+        notFound();
+    }
+
+    const [{ phrases, hasMore }, isAdmin] = await Promise.all([
+        getPublishedPhrasesPage(query, country, familyTag, sort, page),
         isCurrentUserAdmin(),
     ]);
 
-    const hasMore = rows.length > PHRASES_PAGE_SIZE;
-    const phrases = hasMore ? rows.slice(0, PHRASES_PAGE_SIZE) : rows;
-    const hasActiveFilters = Boolean(query || country || familyTag || sort !== 'populares');
+    if (!hasActiveFilters && page > 1 && phrases.length === 0) {
+        notFound();
+    }
 
     const siteUrl = getSiteUrl();
     const jsonLd = {
@@ -89,6 +122,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <PhraseFeed
                 phrases={phrases}
                 hasMore={hasMore}
+                currentPage={page}
                 filters={{ query, country, familyTag, sort }}
                 hasActiveFilters={hasActiveFilters}
                 isAdmin={isAdmin}

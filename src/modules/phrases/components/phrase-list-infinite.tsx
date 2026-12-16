@@ -3,39 +3,43 @@
 import { Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { buttonVariants } from '@/components/ui/button';
 import { loadMorePhrasesAction } from '@/modules/phrases/actions/feed.actions';
 import { PhraseCard } from '@/modules/phrases/components/phrase-card';
-import type {
-    PhraseCardItem,
-    PhraseSortOption,
-} from '@/modules/phrases/queries/phrases.queries';
+import {
+    buildFeedHref,
+    type FeedFilters,
+} from '@/modules/phrases/domain/feed-pagination';
+import type { PhraseCardItem } from '@/modules/phrases/queries/phrases.queries';
 
 interface PhraseListInfiniteProps {
     initialPhrases: PhraseCardItem[];
     initialHasMore: boolean;
-    filters: {
-        query?: string;
-        country?: string;
-        familyTag?: string;
-        sort?: PhraseSortOption;
-    };
+    initialPage: number;
+    filters: FeedFilters;
     isAdmin?: boolean;
 }
 
 export function PhraseListInfinite({
     initialPhrases,
     initialHasMore,
+    initialPage,
     filters,
     isAdmin = false,
 }: PhraseListInfiniteProps) {
     const [phrases, setPhrases] = useState<PhraseCardItem[]>(initialPhrases);
     const [hasMore, setHasMore] = useState(initialHasMore);
+    const [loadedPage, setLoadedPage] = useState(initialPage);
     const [isLoading, setIsLoading] = useState(false);
+    const [hasLoadError, setHasLoadError] = useState(false);
     const sentinelRef = useRef<HTMLDivElement>(null);
     const isFetchingRef = useRef(false);
 
+    const nextPage = loadedPage + 1;
+    const nextPageHref = buildFeedHref(filters, nextPage);
+
     const loadMore = useCallback(async () => {
-        if (isFetchingRef.current || !hasMore) return;
+        if (isFetchingRef.current || !hasMore || hasLoadError) return;
 
         isFetchingRef.current = true;
         setIsLoading(true);
@@ -43,7 +47,7 @@ export function PhraseListInfinite({
         try {
             const result = await loadMorePhrasesAction({
                 ...filters,
-                offset: phrases.length,
+                page: nextPage,
             });
 
             setPhrases((prev) => {
@@ -51,18 +55,20 @@ export function PhraseListInfinite({
                 const nextItems = result.phrases.filter((item) => !existingIds.has(item.id));
                 return [...prev, ...nextItems];
             });
+            setLoadedPage(nextPage);
             setHasMore(result.hasMore);
+            setHasLoadError(false);
         } catch {
-            // Si falla una carga, permitimos reintentar en el próximo scroll.
+            setHasLoadError(true);
         } finally {
             isFetchingRef.current = false;
             setIsLoading(false);
         }
-    }, [filters, hasMore, phrases.length]);
+    }, [filters, hasLoadError, hasMore, nextPage]);
 
     useEffect(() => {
         const sentinel = sentinelRef.current;
-        if (!sentinel || !hasMore) return;
+        if (!sentinel || !hasMore || hasLoadError) return;
 
         const observer = new IntersectionObserver(
             (entries) => {
@@ -75,7 +81,7 @@ export function PhraseListInfinite({
 
         observer.observe(sentinel);
         return () => observer.disconnect();
-    }, [hasMore, loadMore]);
+    }, [hasLoadError, hasMore, loadMore]);
 
     return (
         <>
@@ -84,13 +90,23 @@ export function PhraseListInfinite({
             ))}
 
             {hasMore && (
-                <div ref={sentinelRef} className="flex justify-center py-4">
+                <div ref={sentinelRef} className="flex flex-col items-center gap-2 py-4">
                     {isLoading && (
-                        <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                        <div
+                            role="status"
+                            aria-live="polite"
+                            className="inline-flex items-center gap-2 text-xs text-muted-foreground"
+                        >
                             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                             <span>Cargando más frases...</span>
                         </div>
                     )}
+                    <a
+                        href={nextPageHref}
+                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    >
+                        Ver más frases
+                    </a>
                 </div>
             )}
         </>

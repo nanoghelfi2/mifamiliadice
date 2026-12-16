@@ -73,6 +73,7 @@ export function PhraseSearchBar() {
 
     function updateParams(updates: Record<string, string | null>) {
         const next = new URLSearchParams(searchParamsRef.current.toString());
+        next.delete('pagina');
 
         for (const [key, value] of Object.entries(updates)) {
             if (!value || (key === 'orden' && value === DEFAULT_SORT)) {

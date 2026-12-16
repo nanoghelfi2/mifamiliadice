@@ -7,6 +7,7 @@ import { getSession } from '@/lib/auth';
 import { getReadOnlyVoterIdentity } from '@/lib/voter';
 import { normalizePhraseText } from '@/modules/create-phrase/application/create-phrase.schema';
 import type { VoteType } from '@/modules/phrases/actions/votes.actions';
+import type { PhraseSortOption } from '@/modules/phrases/domain/feed-pagination';
 import {
     normalizeReactionCounts,
     type ReactionCounts,
@@ -16,7 +17,7 @@ import { getUserReactionsMap } from '@/modules/reactions/queries/reactions.queri
 
 export const PHRASES_PAGE_SIZE = 12;
 
-export type PhraseSortOption = 'recientes' | 'populares' | 'comentadas';
+export type { PhraseSortOption };
 
 export interface PhraseListFilters {
     query?: string;
@@ -144,10 +145,10 @@ export async function listPublishedPhrases(
 
     const orderByClauses =
         sort === 'populares'
-            ? [desc(totalReactionsSql), desc(phrases.createdAt)]
+            ? [desc(totalReactionsSql), desc(phrases.createdAt), desc(phrases.id)]
             : sort === 'comentadas'
-              ? [desc(phrases.commentsCount), desc(phrases.createdAt)]
-              : [desc(phrases.createdAt)];
+              ? [desc(phrases.commentsCount), desc(phrases.createdAt), desc(phrases.id)]
+              : [desc(phrases.createdAt), desc(phrases.id)];
 
     const rows = await db
         .select({
@@ -187,6 +188,36 @@ export async function listPublishedPhrases(
         userReaction: reactionsMap.get(row.id) ?? null,
     }));
 }
+
+export interface PublishedPhrasesPageResult {
+    phrases: PhraseCardItem[];
+    hasMore: boolean;
+}
+
+export const getPublishedPhrasesPage = cache(
+    async (
+        query: string | undefined,
+        country: string | undefined,
+        familyTag: string | undefined,
+        sort: PhraseSortOption,
+        page: number,
+    ): Promise<PublishedPhrasesPageResult> => {
+        const offset = (page - 1) * PHRASES_PAGE_SIZE;
+        const rows = await listPublishedPhrases({
+            query,
+            country,
+            familyTag,
+            sort,
+            limit: PHRASES_PAGE_SIZE + 1,
+            offset,
+        });
+
+        const hasMore = rows.length > PHRASES_PAGE_SIZE;
+        const phrases = hasMore ? rows.slice(0, PHRASES_PAGE_SIZE) : rows;
+
+        return { phrases, hasMore };
+    },
+);
 
 export const getPhraseDetailBySlug = cache(
     async (slug: string): Promise<PhraseDetailResult | null> => {

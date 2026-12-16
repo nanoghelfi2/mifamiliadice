@@ -12,7 +12,7 @@ export interface LoadMorePhrasesInput {
     country?: string;
     familyTag?: string;
     sort?: PhraseSortOption;
-    offset: number;
+    page: number;
 }
 
 export interface LoadMorePhrasesResult {
@@ -23,13 +23,19 @@ export interface LoadMorePhrasesResult {
 export async function loadMorePhrasesAction(
     input: LoadMorePhrasesInput,
 ): Promise<LoadMorePhrasesResult> {
+    if (!Number.isInteger(input.page) || input.page < 1) {
+        return { phrases: [], hasMore: false };
+    }
+
+    const offset = (input.page - 1) * PHRASES_PAGE_SIZE;
+
     const rows = await listPublishedPhrases({
         query: input.query,
         country: input.country,
         familyTag: input.familyTag,
         sort: input.sort,
         limit: PHRASES_PAGE_SIZE + 1,
-        offset: Math.max(0, input.offset),
+        offset,
     });
 
     const hasMore = rows.length > PHRASES_PAGE_SIZE;
