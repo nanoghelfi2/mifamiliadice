@@ -23,7 +23,7 @@ interface ReactionBarProps {
 }
 
 const reactionButtonClass =
-    'inline-flex h-7 items-center gap-1 rounded-full border border-border bg-secondary/40 px-2 text-xs font-medium text-muted-foreground transition-all duration-150 hover:border-foreground/20 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 cursor-pointer disabled:opacity-60';
+    'inline-flex h-8 items-center gap-1 rounded-full border border-border bg-secondary/40 px-2 text-sm font-medium text-muted-foreground transition-all duration-150 hover:border-foreground/20 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 cursor-pointer disabled:opacity-60';
 
 export function ReactionBar({
     targetType,
@@ -96,7 +96,7 @@ export function ReactionBar({
                         aria-label={`${option.label}, ${count} ${count === 1 ? 'reacción' : 'reacciones'}`}
                         className={cn(reactionButtonClass, isActive && option.activeClassName)}
                     >
-                        <Twemoji emoji={option.emoji} className="size-3.5 shrink-0" />
+                        <Twemoji emoji={option.emoji} className="size-4.5 shrink-0" />
                         {count > 0 && (
                             <span className="tabular-nums">{formatCompactCount(count)}</span>
                         )}
